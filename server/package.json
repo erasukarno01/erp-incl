@@ -8,7 +8,9 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:reset-tx": "tsx src/scripts/resetTransactions.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
