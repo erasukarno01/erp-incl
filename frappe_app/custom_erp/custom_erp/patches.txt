@@ -1,0 +1,3 @@
+# Patches for custom_erp.
+# Add data/migration patches here, one per line:
+#   custom_erp.custom_manufacturing.patches.v1_0_0.description

@@ -1,0 +1,112 @@
+{
+  "actions": [],
+  "autoname": "field:item_code",
+  "creation": "2026-09-01 10:00:00.000000",
+  "doctype": "DocType",
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "item_code",
+    "item_name",
+    "item_type",
+    "uom",
+    "standard_rate",
+    "standard_cost",
+    "actual_stock",
+    "min_stock",
+    "reorder_level",
+    "description"
+  ],
+  "fields": [
+    {
+      "fieldname": "item_code",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Item / SKU Code",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "item_name",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Item Name",
+      "reqd": 1
+    },
+    {
+      "fieldname": "item_type",
+      "fieldtype": "Link",
+      "in_list_view": 1,
+      "label": "Item Type",
+      "options": "Item Type",
+      "reqd": 1
+    },
+    {
+      "default": "Pcs",
+      "fieldname": "uom",
+      "fieldtype": "Data",
+      "label": "Unit of Measure (UOM)"
+    },
+    {
+      "default": "0",
+      "fieldname": "standard_rate",
+      "fieldtype": "Currency",
+      "label": "Selling Price"
+    },
+    {
+      "default": "0",
+      "fieldname": "standard_cost",
+      "fieldtype": "Currency",
+      "label": "Standard Cost"
+    },
+    {
+      "default": "0",
+      "fieldname": "actual_stock",
+      "fieldtype": "Int",
+      "in_list_view": 1,
+      "label": "Actual Stock",
+      "read_only": 1
+    },
+    {
+      "default": "5",
+      "fieldname": "min_stock",
+      "fieldtype": "Int",
+      "label": "Minimum Stock"
+    },
+    {
+      "default": "10",
+      "fieldname": "reorder_level",
+      "fieldtype": "Int",
+      "label": "Reorder Level"
+    },
+    {
+      "fieldname": "description",
+      "fieldtype": "Small Text",
+      "label": "Description"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "links": [],
+  "modified": "2026-09-01 10:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Manufacturing",
+  "name": "Item",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": []
+}

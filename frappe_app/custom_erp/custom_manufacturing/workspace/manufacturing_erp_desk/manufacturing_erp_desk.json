@@ -1,0 +1,76 @@
+{
+  "charts": [],
+  "content": "[{\"type\":\"header\",\"data\":{\"text\":\"Manufacturing ERP Launchpad\",\"level\":2}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Custom Item List\"}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Custom Stock Entry\"}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Custom Warehouse List\"}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Custom Item Type Master\"}}]",
+  "creation": "2026-09-01 10:00:00.000000",
+  "doctype": "Workspace",
+  "icon": "box",
+  "label": "Manufacturing ERP Desk",
+  "links": [
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Custom Item Master",
+      "link_count": 0,
+      "link_type": "DocType",
+      "link_to": "Custom Item",
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Custom Stock Entry Transactions",
+      "link_count": 0,
+      "link_type": "DocType",
+      "link_to": "Custom Stock Entry",
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Custom Warehouse Locations",
+      "link_count": 0,
+      "link_type": "DocType",
+      "link_to": "Custom Warehouse",
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Custom Item Type Master",
+      "link_count": 0,
+      "link_type": "DocType",
+      "link_to": "Custom Item Type",
+      "type": "Link"
+    }
+  ],
+  "modified": "2026-09-01 10:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Custom Manufacturing",
+  "name": "Manufacturing ERP Desk",
+  "owner": "Administrator",
+  "public": 1,
+  "sequence_id": 1,
+  "shortcuts": [
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Katalog Material",
+      "link_to": "Custom Item",
+      "type": "DocType"
+    },
+    {
+      "color": "Green",
+      "doc_view": "List",
+      "label": "Mutasi Stock Entry",
+      "link_to": "Custom Stock Entry",
+      "type": "DocType"
+    },
+    {
+      "color": "Orange",
+      "doc_view": "List",
+      "label": "Master Gudang",
+      "link_to": "Custom Warehouse",
+      "type": "DocType"
+    }
+  ]
+}

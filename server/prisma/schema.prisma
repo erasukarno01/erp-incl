@@ -1,0 +1,202 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  SUPERADMIN
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum OrderStatus {
+  DRAFT
+  CONFIRMED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+}
+
+enum MovementType {
+  IN                    // Penerimaan / Supplier
+  OUT                   // Penjualan / Pengeluaran
+  ISSUE_TO_PRODUCTION   // Pengeluaran Bahan Baku ke Lantai Produksi
+  PRODUCTION_OUTPUT     // Hasil Produksi Barang Jadi / WIP
+  SCRAP                 // Afval / Buangan Produksi
+  ADJUSTMENT            // Stock Opname
+  TRANSFER              // Transfer Antar Gudang
+}
+
+enum WarehouseType {
+  RAW_MATERIAL    // Gudang Bahan Baku
+  FLOOR_WIP       // Area Produksi / WIP
+  FINISHED_GOODS  // Gudang Barang Jadi
+  SCRAP_YARD      // Area Afval / Scrap
+}
+
+model ItemType {
+  id          String    @id @default(uuid())
+  code        String    @unique
+  name        String    @unique
+  description String?
+  isArchived  Boolean   @default(false)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model User {
+  id               String            @id @default(uuid())
+  email            String            @unique
+  password         String
+  name             String
+  role             Role              @default(STAFF)
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  stockAdjustments StockAdjustment[]
+  stockMovements   StockMovement[]
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  isArchived  Boolean   @default(false)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model UnitOfMeasure {
+  id         String    @id @default(uuid())
+  name       String    @unique
+  symbol     String    @unique
+  isArchived Boolean   @default(false)
+  products   Product[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Warehouse {
+  id              String           @id @default(uuid())
+  name            String           @unique
+  code            String           @unique
+  type            WarehouseType    @default(RAW_MATERIAL)
+  location        String?
+  isArchived      Boolean          @default(false)
+  sourceMovements StockMovement[]  @relation("SourceWarehouse")
+  targetMovements StockMovement[]  @relation("TargetWarehouse")
+  warehouseStocks WarehouseStock[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model Product {
+  id               String            @id @default(uuid())
+  sku              String            @unique
+  name             String
+  itemTypeId       String?
+  itemType         ItemType?         @relation(fields: [itemTypeId], references: [id])
+  description      String?
+  price            Decimal           @default(0)
+  cost             Decimal           @default(0)
+  stock            Int               @default(0) // Agregat total stok semua gudang
+  minStock         Int               @default(5)
+  reorderLevel     Int               @default(10)
+  isArchived       Boolean           @default(false)
+  categoryId       String?
+  category         Category?         @relation(fields: [categoryId], references: [id])
+  unitId           String?
+  unit             UnitOfMeasure?    @relation(fields: [unitId], references: [id])
+  orderItems       SalesOrderItem[]
+  stockMovements   StockMovement[]
+  stockAdjustments StockAdjustment[]
+  warehouseStocks  WarehouseStock[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model WarehouseStock {
+  id          String    @id @default(uuid())
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  stock       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([productId, warehouseId])
+}
+
+model StockMovement {
+  id                String        @id @default(uuid())
+  productId         String
+  product           Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouseId       String?       // Gudang asal / gudang mutasi
+  warehouse         Warehouse?    @relation("SourceWarehouse", fields: [warehouseId], references: [id])
+  targetWarehouseId String?       // Gudang tujuan (khusus tipe TRANSFER)
+  targetWarehouse   Warehouse?    @relation("TargetWarehouse", fields: [targetWarehouseId], references: [id])
+  type              MovementType
+  quantity          Int
+  batchNo           String?       // Nomor Batch / Lot Produksi
+  workOrderNo       String?       // Referensi No. Work Order Produksi
+  reference         String?
+  notes             String?
+  userId            String?
+  user              User?         @relation(fields: [userId], references: [id])
+  createdAt         DateTime      @default(now())
+}
+
+model StockAdjustment {
+  id         String   @id @default(uuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  oldStock   Int
+  newStock   Int
+  difference Int
+  reason     String
+  createdAt  DateTime @default(now())
+}
+
+model Customer {
+  id        String       @id @default(uuid())
+  name      String
+  email     String?      @unique
+  phone     String?
+  address   String?
+  orders    SalesOrder[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model SalesOrder {
+  id          String           @id @default(uuid())
+  orderNumber String           @unique
+  customerId  String
+  customer    Customer         @relation(fields: [customerId], references: [id])
+  status      OrderStatus      @default(DRAFT)
+  totalAmount Decimal          @default(0)
+  items       SalesOrderItem[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model SalesOrderItem {
+  id           String     @id @default(uuid())
+  salesOrderId String
+  salesOrder   SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product    @relation(fields: [productId], references: [id])
+  quantity     Int
+  unitPrice    Decimal
+  subtotal     Decimal
+}

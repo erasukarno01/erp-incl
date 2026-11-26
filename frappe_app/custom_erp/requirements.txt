@@ -1,0 +1,2 @@
+# Third-party dependencies of custom_erp.
+# NOTE: do not list `frappe` here - it is provided by the bench environment.
