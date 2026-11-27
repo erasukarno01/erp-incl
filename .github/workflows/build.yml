@@ -22,13 +22,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install server dependencies
+        run: npm ci --prefix server
 
-      - name: Build server and client
-        run: npm run build
+      - name: Install client dependencies
+        run: npm ci --prefix client
+
+      - name: Build server
+        run: npm run build:server
+
+      - name: Build client
+        run: npm run build:client
 
       - name: Verify artifacts
         run: |
