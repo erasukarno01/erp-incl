@@ -1,0 +1,281 @@
+/* cl-header-v1 — toolbar atas profesional CHAO LONG */
+
+/* Toolbar sekarang 56px: selaraskan offset sidebar & konten (dulu 36px).
+   Solvronix memakai var(--st-header-height) di rule !important-nya, jadi
+   set variabelnya — ini menang di semua aturan turunan. */
+body {
+  --st-header-height: 56px !important;
+}
+
+body .body-sidebar {
+  margin-top: 56px !important;
+}
+
+body .page-container {
+  padding-top: 56px !important;
+}
+
+#st-top-toolbar {
+  height: 56px !important;
+  min-height: 56px !important;
+  padding: 0 20px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+  background: linear-gradient(100deg, #081528 0%, #10254A 52%, #0B1B36 100%) !important;
+  border-bottom: 2px solid #F57C00 !important;
+  box-shadow: 0 6px 22px rgba(6, 16, 36, 0.32) !important;
+  color: #E8F0FF !important;
+  position: relative !important;
+  z-index: 60 !important;
+}
+
+#st-top-toolbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #FFB35C 22%, #F57C00 50%, #FFB35C 78%, transparent);
+  pointer-events: none;
+}
+
+#st-top-toolbar .st-tb-left,
+#st-top-toolbar .st-tb-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+}
+
+#st-top-toolbar .st-tb-right {
+  flex: 0 0 auto !important;
+  justify-content: flex-end !important;
+}
+
+#st-top-toolbar .cl-hd-center {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 0 !important;
+}
+
+/* ── Brand ─────────────────────────────────────────────── */
+.cl-hd-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#st-top-toolbar .cl-hd-brand {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none !important;
+}
+
+#st-top-toolbar .cl-hd-logo {
+  width: 30px !important;
+  height: 30px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 0 6px rgba(245, 124, 0, 0.35));
+}
+
+.cl-hd-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.cl-hd-title strong {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #FFFFFF;
+}
+
+.cl-hd-title small {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #9DB4D8;
+  margin-top: 3px;
+}
+
+.cl-hd-divider {
+  width: 1px;
+  height: 26px;
+  background: linear-gradient(transparent, rgba(255,255,255,0.25), transparent);
+}
+
+#st-top-toolbar .st-tb-left > div[data-cl-home="1"] {
+  cursor: pointer !important;
+}
+
+#st-top-toolbar .st-tb-left > div[data-cl-home="1"]:hover .cl-hd-title strong {
+  color: #FFB35C;
+}
+
+/* Tombol All Options: ikon saja */
+#st-top-toolbar #st-options-btn .st-options-label {
+  display: none !important;
+}
+
+#st-top-toolbar #st-options-btn {
+  width: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+}
+
+/* ── Search pill ───────────────────────────────────────── */
+#st-top-toolbar .cl-hd-search {
+  flex: 0 1 440px !important;
+  width: min(440px, 100%) !important;
+  height: 34px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 14px !important;
+  border: 1px solid rgba(255,255,255,0.16) !important;
+  border-radius: 999px !important;
+  background: rgba(255,255,255,0.09) !important;
+  color: #DCE8FF !important;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#st-top-toolbar .cl-hd-search:hover {
+  background: rgba(255,255,255,0.16) !important;
+  border-color: rgba(255,179,92,0.55) !important;
+  box-shadow: 0 0 0 3px rgba(245,124,0,0.12) !important;
+}
+
+#st-top-toolbar .cl-hd-search svg { color: #FFB35C; flex: none; }
+#st-top-toolbar .cl-hd-search .st-tb-search-text { color: #DCE8FF; font-size: 13px; }
+#st-top-toolbar .cl-hd-search .st-tb-search-kbd {
+  margin-left: auto;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #BFD0EE;
+}
+
+/* ── Clock ─────────────────────────────────────────────── */
+#st-top-toolbar .cl-hd-clock {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end;
+  line-height: 1.05;
+  margin-right: 6px;
+  min-width: 112px;
+  white-space: nowrap;
+}
+
+.cl-hd-time {
+  font-size: 15px;
+  font-weight: 700;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-hd-date {
+  font-size: 10px;
+  color: #9DB4D8;
+  margin-top: 3px;
+  letter-spacing: 0.02em;
+}
+
+/* ── Action buttons ────────────────────────────────────── */
+#st-top-toolbar #st-notif-bell,
+#st-top-toolbar #st-dark-toggle,
+#st-top-toolbar button.cl-hd-icon,
+#st-top-toolbar button.cl-hd-icon:hover,
+#st-top-toolbar .cl-hd-icon,
+#st-top-toolbar .cl-hd-user,
+#st-top-toolbar .cl-hd-lang,
+#st-top-toolbar .cl-hd-quicknav button {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  background: rgba(255,255,255,0.07) !important;
+  color: #DCE8FF !important;
+  transition: background 150ms ease, transform 150ms ease, border-color 150ms ease;
+}
+
+#st-top-toolbar .cl-hd-icon:hover,
+#st-top-toolbar .cl-hd-user:hover,
+#st-top-toolbar .cl-hd-lang:hover,
+#st-top-toolbar .cl-hd-quicknav button:hover {
+  background: rgba(255,255,255,0.16) !important;
+  border-color: rgba(255,179,92,0.5) !important;
+  transform: translateY(-1px);
+}
+
+#st-top-toolbar .cl-hd-options {
+  background: linear-gradient(135deg, #F57C00, #FFB35C) !important;
+  color: #16233B !important;
+  font-weight: 700;
+  border-color: rgba(255,255,255,0.25) !important;
+}
+
+#st-top-toolbar .cl-hd-quicknav {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px !important;
+}
+
+#st-top-toolbar .cl-hd-lang {
+  width: auto !important;
+  min-width: 58px !important;
+  padding: 0 10px !important;
+  gap: 6px;
+  font-size: 11px;
+}
+
+#st-top-toolbar .cl-hd-user {
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #F57C00, #FFB35C) !important;
+  color: #14213A !important;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+#st-top-toolbar .st-notif-badge {
+  background: #F57C00 !important;
+  color: #fff !important;
+  border-radius: 999px;
+  min-width: 16px;
+  height: 16px;
+  font-size: 10px;
+  line-height: 16px;
+}
+
+/* ── Responsif ─────────────────────────────────────────── */
+@media (max-width: 1200px) {
+  #st-top-toolbar .cl-hd-date { display: none; }
+  #st-top-toolbar .cl-hd-search { width: min(320px, 30vw) !important; }
+}
+@media (max-width: 991px) {
+  #st-top-toolbar .cl-hd-quicknav,
+  #st-top-toolbar .cl-hd-lang { display: none !important; }
+}
+@media (max-width: 767px) {
+  #st-top-toolbar .cl-hd-clock,
+  #st-top-toolbar .cl-hd-search .st-tb-search-kbd { display: none !important; }
+  #st-top-toolbar .cl-hd-title,
+  #st-top-toolbar .cl-hd-divider { display: none !important; }
+  #st-top-toolbar .cl-hd-search { width: auto !important; flex: 1 1 auto !important; min-width: 0 !important; }
+}
