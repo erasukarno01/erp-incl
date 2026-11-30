@@ -92,6 +92,17 @@ try {
         Where-Object { $_ -match 'login_customizations|Error|Permission' } |
         ForEach-Object { Write-Log "  apply: $_" }
 
+    # Aset hasil bench build tidak ikut ke frontend (symlink sites/assets per-container)
+    $beAsset = @(docker exec frappe_docker-backend-1 sh -c 'ls -1 /home/frappe/frappe-bench/apps/frappe/frappe/public/dist/css/login.bundle.*.css 2>/dev/null | sort | tail -1' 2>$null)
+    if ($beAsset.Count -gt 0 -and $beAsset[0]) {
+        $name = Split-Path $beAsset[0] -Leaf
+        $feHas = @(docker exec frappe_docker-frontend-1 sh -c "test -f /home/frappe/frappe-bench/apps/frappe/frappe/public/dist/css/$name && echo yes || echo no" 2>$null)
+        if ("$($feHas[0])" -ne 'yes') {
+            Write-Log "Aset frontend ketinggalan ($name) - sinkronisasi"
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\erp\frappe_docker\sync-assets.ps1' 2>&1 | ForEach-Object { Write-Log "  $_" }
+        }
+    }
+
     # Pastikan nginx selalu meneruskan Host asli ke realtime (Origin match)
     $origin = @(docker exec frappe_docker-frontend-1 grep -c 'proxy_set_header Origin \$proxy_x_forwarded_proto://\$host' /etc/nginx/conf.d/frappe.conf 2>$null)
     if ("$($origin[0])" -ne '1') {
