@@ -97,7 +97,8 @@ try {
     if ("$($origin[0])" -ne '1') {
         Write-Log 'nginx Origin fix hilang - pulihkan dari template host'
         docker cp 'C:\erp\frappe_docker\nginx-template\frappe.conf.template' 'frappe_docker-frontend-1:/templates/nginx/frappe.conf.template' 2>&1 | Out-Null
-        docker exec frappe_docker-frontend-1 sh -c "sed -i 's|proxy_set_header Origin \$proxy_x_forwarded_proto://frontend;|proxy_set_header Origin \$proxy_x_forwarded_proto://\$host;|' /etc/nginx/conf.d/frappe.conf; nginx -s reload" 2>&1 | ForEach-Object { Write-Log "  nginx: $_" }
+        docker cp 'C:\erp\frappe_docker\fix-nginx-origin.sh' 'frappe_docker-frontend-1:/tmp/fix-nginx-origin.sh' 2>&1 | Out-Null
+        docker exec frappe_docker-frontend-1 sh /tmp/fix-nginx-origin.sh 2>&1 | ForEach-Object { Write-Log "  nginx: $_" }
     }
 
     $code = 0
