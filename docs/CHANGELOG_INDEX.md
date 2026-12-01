@@ -29,6 +29,7 @@ Versi lengkap (dengan tabel bukti) ada di `C:\erp\frappe_docker\CHANGELOG_FIXES.
 | 22 | Hardening permanen: dependency dinamis, patch regex, warning | Update-resistance |
 | 23 | Eksekusi update ke 16.61 / 3.51 / 1.40 / 3.6 / 16.11.2 | Update |
 | 24 | Docker restart: auto-recover container & asset sync | Infrastruktur |
+| 25 | Dokumentasi agent-agnostik & aturan operasional | Dokumentasi |
 
 ## Cara menambah entri baru
 1. Pastikan perubahan **terverifikasi**.
