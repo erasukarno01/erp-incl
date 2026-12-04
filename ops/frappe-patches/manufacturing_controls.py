@@ -122,7 +122,28 @@ def parse_qr_to_sn(qr_code, item_code=None):
 
 
 def validate_serial_no(doc, method=None):
-    """Validasi format QR 24-Hex, kecocokan SN 14-char, dan anti-duplikat QR Code."""
+    """Validasi Barcode PCB Assy, format QR 24-Hex, kecocokan SN 14-char, dan anti-duplikat."""
+    pcb_bc = (doc.get("custom_pcb_barcode") or "").strip().upper()
+    if pcb_bc:
+        if not re.fullmatch(r"[A-Z0-9]{10,32}", pcb_bc):
+            frappe.throw(
+                _("PCB Assy Barcode '{0}' harus berupa alfanumerik 10-32 karakter (contoh: BWP0T12404160029).").format(
+                    pcb_bc
+                )
+            )
+        doc.custom_pcb_barcode = pcb_bc
+        dup_pcb = frappe.db.get_value(
+            "Serial No",
+            {"custom_pcb_barcode": pcb_bc, "name": ["!=", doc.name or ""]},
+            "name",
+        )
+        if dup_pcb:
+            frappe.throw(
+                _("Duplikat PCB Assy Barcode! Barcode '{0}' sudah terdaftar pada Serial Number '{1}'.").format(
+                    pcb_bc, dup_pcb
+                )
+            )
+
     if not doc.get("custom_qr_code"):
         return
 
@@ -386,6 +407,14 @@ def ensure_custom_fields():
                 "unique": 1,
                 "length": 64,
                 "insert_after": "serial_no",
+            },
+            {
+                "fieldname": "custom_pcb_barcode",
+                "label": "PCB Assy Barcode (16-Char)",
+                "fieldtype": "Data",
+                "unique": 1,
+                "length": 32,
+                "insert_after": "custom_qr_code",
             },
             {
                 "fieldname": "custom_curing_start_time",

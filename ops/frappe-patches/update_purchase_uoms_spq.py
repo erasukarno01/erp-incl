@@ -97,6 +97,16 @@ def run():
             updated += 1
             print("UPDATED LABEL:", lbl_code, "-> 1 Cassette = 97 Pcs")
 
+    # 2 Subcontracted PCB Assy Panel items for TSMT: Purchase UOM = Pcs (16 Pcs = 1 Panel -> 0.0625)
+    for panel_code in ["62045-BWP0-001-PANEL", "62045-D800-002-PANEL"]:
+        if frappe.db.exists("Item", panel_code):
+            item = frappe.get_doc("Item", panel_code)
+            item.purchase_uom = "Pcs"
+            set_item_uom_conversion(item, "Pcs", 0.0625)
+            item.save(ignore_permissions=True)
+            updated += 1
+            print("UPDATED TSMT PANEL:", panel_code, "-> Purchase UOM = Pcs (16 Pcs = 1 Panel)")
+
     frappe.db.commit()
     frappe.clear_cache()
     print("TOTAL ITEMS UPDATED WITH PURCHASE UOM / SPQ:", updated)
