@@ -155,11 +155,27 @@
     font-style: italic;
     font-weight: 400;
     white-space: nowrap;
+    text-align: left;
+    border-left: 0.8pt solid #000;
+    padding-left: 4pt !important;
   }
   .cl-sum-sub {
     font-style: italic;
     font-weight: 700;
     white-space: nowrap;
+    text-align: left;
+    border-left: 0.8pt solid #000;
+    padding-left: 4pt !important;
+  }
+  .cl-sum-tbl tr.cl-double-bottom td {
+    border-bottom: 2.4pt double #000;
+  }
+  .cl-sum-total-lbl {
+    font-style: italic;
+    font-weight: 700;
+    white-space: nowrap;
+    text-align: left;
+    padding-left: 4pt !important;
   }
 
   /* Terms & Signatures */
@@ -382,14 +398,14 @@
       <td class="cl-sum-lbl">SGST &nbsp; @{{ (ns.sgst_rate | int) if ns.sgst_rate else 9 }}% &nbsp; :</td>
       <td style="text-align: right;">{{ "{:,.2f}".format(ns.sgst_amt) if ns.sgst_amt else "-" }}</td>
     </tr>
-    <tr>
+    <tr class="cl-double-bottom">
       <td colspan="6"></td>
       <td class="cl-sum-lbl">IGST &nbsp; @{{ (ns.igst_rate | int) if ns.igst_rate else 18 }}% &nbsp; :</td>
       <td style="text-align: right;">{{ "{:,.2f}".format(ns.igst_amt) if ns.igst_amt else "-" }}</td>
     </tr>
     <tr class="cl-total-row">
       <td colspan="6"></td>
-      <td class="cl-sum-sub">TOTAL &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; :</td>
+      <td class="cl-sum-total-lbl">TOTAL &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; :</td>
       <td style="text-align: right;">{{ "{:,.2f}".format(doc.grand_total or 0) }}</td>
     </tr>
   </table>
