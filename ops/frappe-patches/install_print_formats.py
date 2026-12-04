@@ -759,8 +759,9 @@ def build_fg_label_html():
   td.cl-fg-qa-hdr {
     border-left: 1.1pt solid #000 !important;
     text-align: center;
-    font-size: 5.8pt;
+    font-size: 5.6pt;
     font-weight: 700;
+    padding: 0 1pt !important;
   }
   td.cl-fg-qa-box {
     border-left: 1.1pt solid #000 !important;
@@ -794,7 +795,7 @@ def build_fg_label_html():
             <colgroup>
               <col style="width: 52pt;">
               <col>
-              <col style="width: 58pt;">
+              <col style="width: 64pt;">
             </colgroup>
             <tr class="cl-fg-hdr-row">
               <td class="cl-fg-hdr-logo"><img src="__LOGO_SRC__" style="width: 18pt; height: 18pt; display: inline-block; vertical-align: middle;"></td>
