@@ -12,6 +12,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
   const style = `
     <style>
+      body[data-route*="pu-curing-rack"] .container,
+      body[data-route*="pu-curing-rack"] .page-container .container,
+      body[data-route*="pu-curing-rack"] .layout-main-section-wrapper {
+        max-width: 100% !important;
+        width: 100% !important;
+      }
       .cl-keep-wrap {
         --bg: #f1f5f9;
         --bg-card: #ffffff;
