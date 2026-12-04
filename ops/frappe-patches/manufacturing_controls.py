@@ -397,6 +397,24 @@ def ensure_custom_fields():
                 "insert_after": "custom_qr_prefix",
             },
         ],
+        "Sales Order": [
+            {
+                "fieldname": "custom_delivery_type",
+                "label": "Delivery Type",
+                "fieldtype": "Select",
+                "options": "\nRegular\nNon Regular\nCKD",
+                "insert_after": "order_type",
+            },
+        ],
+        "Delivery Note": [
+            {
+                "fieldname": "custom_delivery_type",
+                "label": "Delivery Type",
+                "fieldtype": "Select",
+                "options": "\nRegular\nNon Regular\nCKD",
+                "insert_after": "customer_name",
+            },
+        ],
     }
     create_custom_fields(custom_fields, update=True)
     frappe.db.commit()
