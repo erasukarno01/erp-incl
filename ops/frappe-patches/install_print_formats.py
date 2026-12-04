@@ -401,13 +401,14 @@ def build_work_order_html():
   .cl-wo-block {
     width: 100%;
     height: 82mm;
-    padding: 0.5mm 0;
+    padding: 2mm 2.5mm;
+    border: 1.4pt solid #000 !important;
     box-sizing: border-box;
   }
   .cl-wo-cut-tbl {
     width: 100%;
     border-collapse: collapse;
-    margin: 2mm 0 2.5mm 0;
+    margin: 1.8mm 0 2mm 0;
   }
   .cl-wo-cut-tbl td {
     border: none;
@@ -458,62 +459,83 @@ def build_work_order_html():
   }
   table.cl-wt td.c { text-align: center; }
   table.cl-wt td.tl { text-align: left; vertical-align: top; padding-top: 0.8mm; }
-  .cl-wo-lower {
+  .print-format table.cl-wo-lower,
+  table.cl-wo-lower {
     width: 100%;
-    border-collapse: collapse;
-    margin-top: 2.5mm;
+    border-collapse: collapse !important;
+    table-layout: fixed;
+    margin-top: 2mm;
+    border: 0.9pt solid #000 !important;
   }
-  .cl-wo-lower > tbody > tr > td {
+  .print-format table.cl-wo-lower > tbody > tr > td,
+  table.cl-wo-lower > tbody > tr > td {
+    border: 0.7pt solid #000 !important;
+    padding: 0 !important;
+    vertical-align: top !important;
+  }
+  .print-format table.cl-wo-sign-tbl,
+  table.cl-wo-sign-tbl {
+    width: 100%;
+    border-collapse: collapse !important;
+    table-layout: fixed;
+  }
+  .print-format table.cl-wo-sign-tbl td,
+  table.cl-wo-sign-tbl td {
     border: none;
-    padding: 0;
-    vertical-align: top;
-  }
-  .cl-wo-sign-tbl {
-    border-collapse: collapse;
-    margin-top: 4.5mm;
-    margin-left: 1mm;
-  }
-  .cl-wo-sign-tbl td {
-    border: none;
-    padding: 0;
+    border-right: 0.7pt solid #000 !important;
+    padding: 1.5pt 3pt !important;
     vertical-align: top;
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 9pt;
+    font-size: 8.5pt;
     color: #000;
   }
-  td.cl-wo-sign-role {
-    width: 25mm;
-    height: 19mm;
+  .print-format table.cl-wo-sign-tbl td:last-child,
+  table.cl-wo-sign-tbl td:last-child {
+    border-right: none !important;
   }
-  td.cl-wo-sign-gap {
-    width: 7mm;
+  td.cl-wo-sign-hdr {
+    border-bottom: 0.7pt solid #000 !important;
+    background: #f5f5f5;
+    font-weight: 700;
+    text-align: center;
+    height: 5mm;
+    vertical-align: middle !important;
+  }
+  td.cl-wo-sign-space {
+    height: 19.5mm;
   }
   td.cl-wo-sign-line {
-    border-top: 0.75pt solid #000 !important;
-    padding-top: 1mm !important;
-    font-size: 9pt;
+    border-top: 0.7pt solid #000 !important;
+    font-size: 8pt;
+    height: 5mm;
+    vertical-align: middle !important;
+  }
+  .cl-wo-qr-cell {
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding: 2pt 3pt !important;
   }
   .cl-wo-qr-code {
     font-family: "Arial Black", Arial, Helvetica, sans-serif;
     font-weight: 900;
-    font-size: 5.4pt;
+    font-size: 5pt;
     letter-spacing: 0.05mm;
-    text-align: right;
+    text-align: center;
     white-space: nowrap;
-    margin-top: 0.5mm;
+    margin-bottom: 1.5pt;
     color: #000;
   }
   .cl-wo-qr-img {
-    width: 27mm;
-    height: 27mm;
+    width: 24mm;
+    height: 24mm;
     display: block;
-    margin: 2.5mm 6mm 0 auto;
+    margin: 0 auto;
   }
   .cl-wo-doc-code {
-    width: 27mm;
-    margin: 2.5mm 6mm 0 auto;
+    margin-top: 1.5pt;
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 7pt;
+    font-size: 6.8pt;
+    font-weight: 700;
     text-align: center;
     color: #000;
   }
@@ -574,25 +596,26 @@ def build_work_order_html():
     </table>
     <table class="cl-wo-lower">
       <tr>
-        <td style="width: 62%;">
+        <td style="width: 63%;">
           <table class="cl-wo-sign-tbl">
             <tr>
-              <td class="cl-wo-sign-role">Estimated By</td>
-              <td class="cl-wo-sign-gap"></td>
-              <td class="cl-wo-sign-role">Prepared By</td>
-              <td class="cl-wo-sign-gap"></td>
-              <td class="cl-wo-sign-role">Approved By</td>
+              <td class="cl-wo-sign-hdr">Estimated By</td>
+              <td class="cl-wo-sign-hdr">Prepared By</td>
+              <td class="cl-wo-sign-hdr">Approved By</td>
+            </tr>
+            <tr>
+              <td class="cl-wo-sign-space">&nbsp;</td>
+              <td class="cl-wo-sign-space">&nbsp;</td>
+              <td class="cl-wo-sign-space">&nbsp;</td>
             </tr>
             <tr>
               <td class="cl-wo-sign-line">Dept:</td>
-              <td></td>
               <td class="cl-wo-sign-line">Dept:</td>
-              <td></td>
               <td class="cl-wo-sign-line">Dept:</td>
             </tr>
           </table>
         </td>
-        <td style="width: 38%; text-align: right;">
+        <td style="width: 37%;" class="cl-wo-qr-cell">
           <div class="cl-wo-qr-code">{{ qr_text }}</div>
           <img class="cl-wo-qr-img" src="{{ qr_uri }}" alt="QR">
           <div class="cl-wo-doc-code">F-SYSTEM-25-01</div>
@@ -611,11 +634,12 @@ def build_work_order_html():
 def build_fg_label_html():
     return """
 <style>
-  @page { size: A4 portrait; margin: 4mm 4mm; }
+  @page { size: A4 portrait; margin: 1mm 1mm; }
   html, body, .print-format { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 100% !important; max-width: 100% !important; }
   .cl-fg-page {
     width: 100%;
     padding: 0;
+    margin: 0;
     box-sizing: border-box;
     font-family: Arial, Helvetica, sans-serif;
     color: #000;
@@ -625,47 +649,47 @@ def build_fg_label_html():
   .cl-fg-grid {
     width: 100%;
     table-layout: fixed;
-    border-collapse: separate;
-    border-spacing: 3pt 3pt;
+    border-collapse: collapse !important;
+    margin: 0;
   }
   .cl-fg-grid > tbody > tr > td {
     width: 50%;
-    padding: 0;
+    padding: 0.5pt !important;
     vertical-align: top;
-    border: none;
+    border: none !important;
   }
   .cl-fg-lbl {
     width: 100%;
-    height: 196pt;
-    border: 1.2pt solid #000;
+    height: 148pt;
+    border: 1.1pt solid #000;
     background: #fff;
     box-sizing: border-box;
     overflow: hidden;
   }
   .cl-fg-hdr {
     width: 100%;
-    height: 32pt;
+    height: 23pt;
     border-collapse: collapse;
     table-layout: fixed;
-    border-bottom: 1.2pt solid #000;
+    border-bottom: 1.1pt solid #000;
   }
   .cl-fg-hdr td {
-    padding: 0;
+    padding: 0 !important;
     vertical-align: middle;
     border: none;
   }
   .cl-fg-hdr-logo {
-    width: 49pt;
-    border-right: 1.2pt solid #000 !important;
+    width: 38pt;
+    border-right: 1.1pt solid #000 !important;
     text-align: center;
   }
   .cl-fg-hdr-title {
     text-align: center;
-    line-height: 1.08;
+    line-height: 1.05;
     padding: 1pt 2pt !important;
   }
   .cl-fg-hdr-main {
-    font-size: 10pt;
+    font-size: 9.5pt;
     font-weight: 900;
     letter-spacing: 0.1pt;
     text-transform: uppercase;
@@ -673,34 +697,34 @@ def build_fg_label_html():
     color: #000;
   }
   .cl-fg-hdr-sub {
-    font-size: 7.8pt;
+    font-size: 7pt;
     font-weight: 700;
-    letter-spacing: 0.2pt;
+    letter-spacing: 0.15pt;
     color: #000;
   }
   .cl-fg-hdr-right {
-    width: 52pt;
+    width: 46pt;
     border-left: 1pt solid #000 !important;
     text-align: center;
-    line-height: 1.05;
+    line-height: 1.02;
   }
-  .cl-fg-docno { font-size: 5pt; font-weight: 700; color: #000; }
-  .cl-fg-boxval { font-size: 12pt; font-weight: 900; color: #000; padding: 1pt 0; }
-  .cl-fg-boxlbl { font-size: 5pt; font-weight: 700; color: #000; }
+  .cl-fg-docno { font-size: 4.8pt; font-weight: 700; color: #000; }
+  .cl-fg-boxval { font-size: 10.5pt; font-weight: 900; color: #000; padding: 0.5pt 0; }
+  .cl-fg-boxlbl { font-size: 4.8pt; font-weight: 700; color: #000; }
   .cl-fg-body {
     width: 100%;
-    height: 89pt;
+    height: 68pt;
     border-collapse: collapse;
     table-layout: fixed;
   }
-  .cl-fg-body tr { height: 12.7pt; }
+  .cl-fg-body tr { height: 9.7pt; }
   .print-format .cl-fg-body td,
   .cl-fg-body td {
     border: none;
-    border-bottom: 0.8pt solid #000 !important;
-    padding: 0 3.5pt !important;
+    border-bottom: 0.75pt solid #000 !important;
+    padding: 0 2.5pt !important;
     vertical-align: middle !important;
-    line-height: 1.1;
+    line-height: 1.05;
     color: #000;
     white-space: nowrap;
     overflow: hidden;
@@ -709,43 +733,43 @@ def build_fg_label_html():
   .print-format .cl-fg-body tr:last-child td,
   .cl-fg-body tr:last-child td { border-bottom: none !important; }
   .cl-fg-k {
-    width: 49pt;
-    font-size: 6.8pt;
+    width: 52pt;
+    font-size: 6.3pt;
     font-weight: 400;
   }
   .cl-fg-v {
-    border-left: 1.2pt solid #000 !important;
+    border-left: 1.1pt solid #000 !important;
     font-weight: 700;
   }
   .cl-fg-qa-hdr {
-    width: 68pt;
-    border-left: 1.2pt solid #000 !important;
+    width: 64pt;
+    border-left: 1.1pt solid #000 !important;
     text-align: center;
-    font-size: 6.2pt;
+    font-size: 5.8pt;
     font-weight: 700;
   }
   .cl-fg-qa-box {
-    width: 68pt;
-    border-left: 1.2pt solid #000 !important;
+    width: 64pt;
+    border-left: 1.1pt solid #000 !important;
     border-bottom: none !important;
   }
   .cl-fg-bcode {
     width: 100%;
-    height: 73pt;
-    border-top: 1.2pt solid #000;
+    height: 53pt;
+    border-top: 1.1pt solid #000;
     text-align: center;
-    padding: 3pt 4pt;
+    padding: 1.5pt 3pt;
     box-sizing: border-box;
   }
   .cl-fg-bcode img {
     width: 96%;
-    max-height: 66pt;
+    max-height: 48pt;
     height: auto;
     display: inline-block;
   }
 </style>
 {% set labels = cl_fg_labels_for_doc(doc) %}
-{% for page_labels in labels | batch(8) %}
+{% for page_labels in labels | batch(10) %}
 <div class="cl-fg-page">
   <table class="cl-fg-grid">
     {% for row_pair in page_labels | batch(2) %}
@@ -755,7 +779,7 @@ def build_fg_label_html():
         <div class="cl-fg-lbl">
           <table class="cl-fg-hdr">
             <tr>
-              <td class="cl-fg-hdr-logo"><img src="__LOGO_SRC__" style="width: 21pt; height: 21pt; display: inline-block; vertical-align: middle;"></td>
+              <td class="cl-fg-hdr-logo"><img src="__LOGO_SRC__" style="width: 18pt; height: 18pt; display: inline-block; vertical-align: middle;"></td>
               <td class="cl-fg-hdr-title">
                 <div class="cl-fg-hdr-main">LABEL FINISHED GOODS</div>
                 <div class="cl-fg-hdr-sub">CHAO LONG INDIA PVT LTD</div>
@@ -770,33 +794,33 @@ def build_fg_label_html():
           <table class="cl-fg-body">
             <tr>
               <td class="cl-fg-k">Cust. Name</td>
-              <td colspan="2" class="cl-fg-v" style="font-size: 9pt;">{{ lbl.cust_name }}</td>
+              <td colspan="2" class="cl-fg-v" style="font-size: 8.2pt;">{{ lbl.cust_name }}</td>
             </tr>
             <tr>
               <td class="cl-fg-k">Model</td>
-              <td colspan="2" class="cl-fg-v" style="font-size: 8.2pt;">{{ lbl.model }}</td>
+              <td colspan="2" class="cl-fg-v" style="font-size: 7.5pt;">{{ lbl.model }}</td>
             </tr>
             <tr>
               <td class="cl-fg-k">Part Name</td>
-              <td colspan="2" class="cl-fg-v" style="font-size: 7.5pt;">{{ lbl.part_name }}</td>
+              <td colspan="2" class="cl-fg-v" style="font-size: 7pt;">{{ lbl.part_name }}</td>
             </tr>
             <tr>
               <td class="cl-fg-k">Part Number</td>
-              <td colspan="2" class="cl-fg-v" style="font-size: 9pt;">{{ lbl.part_number }}</td>
+              <td colspan="2" class="cl-fg-v" style="font-size: 8.2pt;">{{ lbl.part_number }}</td>
             </tr>
             <tr>
               <td class="cl-fg-k">Qty</td>
-              <td class="cl-fg-v" style="text-align: center; font-size: 9.5pt;">{{ lbl.qty_pcs }} <span style="font-weight: 400;">Nos</span></td>
+              <td class="cl-fg-v" style="text-align: center; font-size: 8.5pt;">{{ lbl.qty_pcs }} <span style="font-weight: 400;">Nos</span></td>
               <td class="cl-fg-qa-hdr">QA JUDGEMENT</td>
             </tr>
             <tr>
               <td class="cl-fg-k">Prod. Date</td>
-              <td class="cl-fg-v" style="text-align: center; font-size: 7.8pt;">{{ lbl.prod_date }}</td>
+              <td class="cl-fg-v" style="text-align: center; font-size: 7.2pt;">{{ lbl.prod_date }}</td>
               <td rowspan="2" class="cl-fg-qa-box"></td>
             </tr>
             <tr>
               <td class="cl-fg-k">Inspector</td>
-              <td class="cl-fg-v" style="text-align: center; font-size: 7.8pt;">{{ lbl.inspector }}</td>
+              <td class="cl-fg-v" style="text-align: center; font-size: 7.2pt;">{{ lbl.inspector }}</td>
             </tr>
           </table>
           <div class="cl-fg-bcode">
@@ -827,8 +851,8 @@ def install_all():
         ("Chaolong Delivery Note", "Delivery Note", "Stock", build_delivery_note_html(), True, None),
         ("Chaolong Material Request", "Material Request", "Stock", build_material_request_html(), True, None),
         ("Chaolong Work Order", "Work Order", "Manufacturing", build_work_order_html(), True, (5, 5, 10, 10)),
-        ("Chaolong FG Label", "Stock Entry", "Stock", build_fg_label_html(), False, (4, 4, 4, 4)),
-        ("Chaolong Work Order FG Label", "Work Order", "Manufacturing", build_fg_label_html(), False, (4, 4, 4, 4)),
+        ("Chaolong FG Label", "Stock Entry", "Stock", build_fg_label_html(), False, (1, 1, 1, 1)),
+        ("Chaolong Work Order FG Label", "Work Order", "Manufacturing", build_fg_label_html(), False, (1, 1, 1, 1)),
     ]
     for pf_name, doctype, module, raw_html, set_default, margins in specs:
         html = raw_html.replace("__LOGO_SRC__", logo_src)
