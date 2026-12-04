@@ -232,6 +232,110 @@ def _check_no_duplicate_serials_and_qrs(items, context_label):
             seen_qr[qr] = r.name
 
 
+RACK_LAYERS = 7
+RACK_ROWS = ("A", "B")
+RACK_COLS = 3
+RACK_PER_LAYER = len(RACK_ROWS) * RACK_COLS
+RACK_MAX_JIGS = RACK_LAYERS * RACK_PER_LAYER  # 42 slots: L1-A1 .. L7-B3
+
+
+def normalize_jig_id(raw):
+    t = str(raw or "").strip().upper()
+    if not t:
+        return ""
+    m = re.match(r"^JIG-0*(\d+)$", t)
+    if m:
+        return f"JIG-{int(m.group(1)):02d}"
+    return t
+
+
+def jig_number(normalized):
+    m = re.match(r"^JIG-(\d{2,})$", str(normalized or ""))
+    if not m:
+        return None
+    n = int(m.group(1))
+    return n if 1 <= n <= RACK_MAX_JIGS else None
+
+
+def slot_key_from_jig(jig_num):
+    if not jig_num or jig_num < 1 or jig_num > RACK_MAX_JIGS:
+        return ""
+    layer = ((jig_num - 1) // RACK_PER_LAYER) + 1
+    idx = (jig_num - 1) % RACK_PER_LAYER
+    row_letter = RACK_ROWS[idx // RACK_COLS]
+    col = (idx % RACK_COLS) + 1
+    return f"L{layer}-{row_letter}{col}"
+
+
+def _wrap_tag(n):
+    return ((int(n) - 1) % RACK_MAX_JIGS) + 1
+
+
+def _get_rack_seq(key):
+    val = frappe.db.get_default(key)
+    try:
+        return _wrap_tag(int(val or 1))
+    except Exception:
+        return 1
+
+
+def _advance_rack_seq(key, used_tag):
+    nxt = _wrap_tag(int(used_tag) + 1)
+    frappe.db.set_default(key, str(nxt))
+    return nxt
+
+
+def _is_admin_override(doc):
+    reason = str(doc.get("custom_curing_override_reason") or "").strip()
+    if not reason:
+        return False
+    if "System Manager" not in frappe.get_roles(frappe.session.user):
+        frappe.throw(_("Force Out / Override urutan Jig hanya diizinkan untuk Admin (System Manager)."))
+    if len(reason) < 5:
+        frappe.throw(_("Alasan Force Out / Override wajib diisi minimal 5 karakter."))
+    return True
+
+
+@frappe.whitelist()
+def get_pu_rack_state():
+    """Return status 42 slot Rak PU Curing (L1-A1..L7-B3) beserta sisa waktu curing 12 jam."""
+    active_rows = frappe.db.sql(
+        """
+        SELECT custom_curing_jig, custom_curing_slot,
+               MIN(custom_curing_start_time) AS start_time,
+               COUNT(*) AS qty,
+               MAX(item_code) AS item_code
+        FROM `tabSerial No`
+        WHERE IFNULL(custom_curing_jig, '') != ''
+          AND custom_curing_start_time IS NOT NULL
+          AND custom_curing_end_time IS NULL
+        GROUP BY custom_curing_jig, custom_curing_slot
+        """,
+        as_dict=True,
+    )
+    by_slot = {}
+    now = now_datetime()
+    for r in active_rows:
+        st = get_datetime(r.start_time)
+        elapsed_h = round((now - st).total_seconds() / 3600.0, 2)
+        by_slot[r.custom_curing_slot] = {
+            "jig": r.custom_curing_jig,
+            "slot": r.custom_curing_slot,
+            "item_code": r.item_code,
+            "qty": r.qty,
+            "start_time": str(r.start_time),
+            "elapsed_hours": elapsed_h,
+            "ready": elapsed_h >= DEFAULT_CURING_HOURS,
+        }
+    return {
+        "next_in_jig": f"JIG-{_get_rack_seq('incl_rack_next_in'):02d}",
+        "next_out_jig": f"JIG-{_get_rack_seq('incl_rack_next_out'):02d}",
+        "standard_hours": DEFAULT_CURING_HOURS,
+        "max_jigs": RACK_MAX_JIGS,
+        "active_slots": by_slot,
+    }
+
+
 def _get_curing_start_time(sn):
     start_dt = frappe.db.get_value("Serial No", sn, "custom_curing_start_time")
     if start_dt:
@@ -262,8 +366,54 @@ def _get_curing_start_time(sn):
 
 
 def validate_stock_entry(doc, method=None):
-    """Validasi anti-duplikat SN/QR dan aturan Curing PU minimal 12 jam."""
+    """Validasi anti-duplikat SN/QR, urutan Rak PU Curing (JIG-01..42 FIFO), dan minimal 12 jam."""
     _check_no_duplicate_serials_and_qrs(doc.get("items"), _("Stock Entry"))
+
+    has_in = any(r.get("t_warehouse") == CURING_WAREHOUSE for r in (doc.get("items") or []))
+    has_out = any(r.get("s_warehouse") == CURING_WAREHOUSE for r in (doc.get("items") or []))
+    is_override = _is_admin_override(doc) if (has_in or has_out) else False
+
+    jig_raw = doc.get("custom_curing_jig")
+    jig_norm = normalize_jig_id(jig_raw)
+    j_num = jig_number(jig_norm) if jig_norm else None
+
+    if jig_norm:
+        if j_num is None:
+            frappe.throw(_("Jig Code '{0}' tidak valid. Gunakan format JIG-01 s.d. JIG-{1:02d}.").format(jig_raw, RACK_MAX_JIGS))
+        doc.custom_curing_jig = jig_norm
+        doc.custom_curing_slot = slot_key_from_jig(j_num)
+
+    if has_in and jig_norm:
+        expected_in = _get_rack_seq("incl_rack_next_in")
+        if not is_override and j_num != expected_in:
+            frappe.throw(
+                _("Urutan Rak PU (IN) harus JIG-{0:02d} (Slot {1}). '{2}' belum gilirannya.").format(
+                    expected_in, slot_key_from_jig(expected_in), jig_norm
+                )
+            )
+        occupied = frappe.db.exists(
+            "Serial No",
+            {
+                "custom_curing_jig": jig_norm,
+                "custom_curing_start_time": ["is", "set"],
+                "custom_curing_end_time": ["is", "not set"],
+            },
+        )
+        if occupied:
+            frappe.throw(
+                _("Jig '{0}' (Slot {1}) sedang terisi oleh batch lain yang belum di-OUT.").format(
+                    jig_norm, doc.custom_curing_slot
+                )
+            )
+
+    if has_out and jig_norm:
+        expected_out = _get_rack_seq("incl_rack_next_out")
+        if not is_override and j_num != expected_out:
+            frappe.throw(
+                _("Urutan Rak PU (OUT) harus JIG-{0:02d} (Slot {1}). '{2}' belum gilirannya.").format(
+                    expected_out, slot_key_from_jig(expected_out), jig_norm
+                )
+            )
 
     exit_dt = (
         get_datetime(f"{doc.posting_date} {doc.posting_time}")
@@ -291,7 +441,7 @@ def validate_stock_entry(doc, method=None):
                 )
             elapsed_seconds = (exit_dt - start_dt).total_seconds()
             required_seconds = min_hours * 3600.0
-            if elapsed_seconds < required_seconds:
+            if not is_override and elapsed_seconds < required_seconds:
                 remain_sec = max(0, int(required_seconds - elapsed_seconds))
                 rem_h = remain_sec // 3600
                 rem_m = (remain_sec % 3600) // 60
@@ -306,29 +456,36 @@ def validate_stock_entry(doc, method=None):
 
 
 def on_submit_stock_entry(doc, method=None):
-    """Catat waktu masuk/keluar WIP Curing PU pada masing-masing Serial No."""
+    """Catat Jig, Slot Rak, dan waktu masuk/keluar WIP Curing PU pada Serial No serta update FIFO Rak."""
     posting_dt = (
         get_datetime(f"{doc.posting_date} {doc.posting_time}")
         if doc.get("posting_date") and doc.get("posting_time")
         else now_datetime()
     )
+    jig_norm = normalize_jig_id(doc.get("custom_curing_jig"))
+    j_num = jig_number(jig_norm) if jig_norm else None
+    slot_key = slot_key_from_jig(j_num) if j_num else ""
+    moved_in = False
+    moved_out = False
+
     for row in doc.get("items") or []:
         serials = _extract_row_serial_nos(row)
         if not serials:
             continue
         if row.get("t_warehouse") == CURING_WAREHOUSE:
+            moved_in = True
             for sn in serials:
                 if frappe.db.exists("Serial No", sn):
-                    frappe.db.set_value(
-                        "Serial No",
-                        sn,
-                        {
-                            "custom_curing_start_time": posting_dt,
-                            "custom_curing_end_time": None,
-                        },
-                        update_modified=False,
-                    )
+                    vals = {
+                        "custom_curing_start_time": posting_dt,
+                        "custom_curing_end_time": None,
+                    }
+                    if jig_norm:
+                        vals["custom_curing_jig"] = jig_norm
+                        vals["custom_curing_slot"] = slot_key
+                    frappe.db.set_value("Serial No", sn, vals, update_modified=False)
         if row.get("s_warehouse") == CURING_WAREHOUSE:
+            moved_out = True
             for sn in serials:
                 if frappe.db.exists("Serial No", sn):
                     frappe.db.set_value(
@@ -338,6 +495,11 @@ def on_submit_stock_entry(doc, method=None):
                         posting_dt,
                         update_modified=False,
                     )
+
+    if moved_in and j_num:
+        _advance_rack_seq("incl_rack_next_in", j_num)
+    if moved_out and j_num:
+        _advance_rack_seq("incl_rack_next_out", j_num)
 
 
 DESTINATION_CODES = {
@@ -432,9 +594,38 @@ def ensure_custom_fields():
             },
             {
                 "fieldname": "custom_curing_jig",
-                "label": "Curing Jig / Slot",
+                "label": "Curing Jig (e.g. JIG-01)",
                 "fieldtype": "Data",
                 "insert_after": "custom_curing_end_time",
+            },
+            {
+                "fieldname": "custom_curing_slot",
+                "label": "Curing Rack Slot (e.g. L1-A1)",
+                "fieldtype": "Data",
+                "read_only": 1,
+                "insert_after": "custom_curing_jig",
+            },
+        ],
+        "Stock Entry": [
+            {
+                "fieldname": "custom_curing_jig",
+                "label": "PU Curing Jig (JIG-01..42)",
+                "fieldtype": "Data",
+                "insert_after": "work_order",
+            },
+            {
+                "fieldname": "custom_curing_slot",
+                "label": "PU Curing Slot",
+                "fieldtype": "Data",
+                "read_only": 1,
+                "insert_after": "custom_curing_jig",
+            },
+            {
+                "fieldname": "custom_curing_override_reason",
+                "label": "Force Out Reason (Admin Only)",
+                "fieldtype": "Small Text",
+                "depends_on": "eval:doc.custom_curing_jig",
+                "insert_after": "custom_curing_slot",
             },
         ],
         "Item": [
