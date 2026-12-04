@@ -327,12 +327,156 @@ def get_pu_rack_state():
             "elapsed_hours": elapsed_h,
             "ready": elapsed_h >= DEFAULT_CURING_HOURS,
         }
+    recent_logs = frappe.db.sql(
+        """
+        SELECT DISTINCT se.name, se.posting_date, se.posting_time,
+               se.custom_curing_jig, se.custom_curing_slot,
+               se.work_order, se.owner,
+               MAX(CASE WHEN sed.t_warehouse = %s THEN 'IN' ELSE 'OUT' END) AS action,
+               SUM(sed.qty) AS qty
+        FROM `tabStock Entry` se
+        INNER JOIN `tabStock Entry Detail` sed ON sed.parent = se.name
+        WHERE se.docstatus = 1
+          AND (sed.t_warehouse = %s OR sed.s_warehouse = %s)
+        GROUP BY se.name, se.posting_date, se.posting_time,
+                 se.custom_curing_jig, se.custom_curing_slot, se.work_order, se.owner
+        ORDER BY se.posting_date DESC, se.posting_time DESC, se.creation DESC
+        LIMIT 20
+        """,
+        (CURING_WAREHOUSE, CURING_WAREHOUSE, CURING_WAREHOUSE),
+        as_dict=True,
+    )
+    open_wos = frappe.get_all(
+        "Work Order",
+        filters={"status": ["in", ["Not Started", "In Process"]], "docstatus": 1},
+        fields=["name", "production_item", "item_name", "qty"],
+        order_by="creation desc",
+        limit=30,
+    )
     return {
         "next_in_jig": f"JIG-{_get_rack_seq('incl_rack_next_in'):02d}",
         "next_out_jig": f"JIG-{_get_rack_seq('incl_rack_next_out'):02d}",
         "standard_hours": DEFAULT_CURING_HOURS,
         "max_jigs": RACK_MAX_JIGS,
+        "layers": RACK_LAYERS,
+        "rows": list(RACK_ROWS),
+        "cols": RACK_COLS,
+        "is_admin": "System Manager" in frappe.get_roles(frappe.session.user),
+        "server_now": str(now),
         "active_slots": by_slot,
+        "recent_logs": recent_logs,
+        "open_work_orders": open_wos,
+    }
+
+
+@frappe.whitelist()
+def scan_pu_rack(jig_id, serial_nos="", work_order="", item_code="", override_reason=""):
+    """Scan IN (Assembly -> WIP Curing PU) atau OUT (WIP Curing PU -> Final Inspection) via Stock Entry."""
+    jig_norm = normalize_jig_id(jig_id)
+    j_num = jig_number(jig_norm)
+    if not jig_norm or j_num is None:
+        frappe.throw(_("Jig Code '{0}' tidak valid. Gunakan JIG-01 s.d. JIG-{1:02d}.").format(jig_id, RACK_MAX_JIGS))
+    slot_key = slot_key_from_jig(j_num)
+
+    # Cek apakah Jig sedang aktif terisi di WIP Curing PU
+    active_sns = frappe.get_all(
+        "Serial No",
+        filters={
+            "custom_curing_jig": jig_norm,
+            "custom_curing_start_time": ["is", "set"],
+            "custom_curing_end_time": ["is", "not set"],
+        },
+        fields=["name", "item_code"],
+    )
+
+    company = frappe.defaults.get_user_default("Company") or "CHAO LONG INDIA PRIVATE LIMITED"
+    assembly_wh = "WIP Assembly Line - INCL"
+    final_wh = "WIP Final Inspection - INCL"
+
+    se = frappe.new_doc("Stock Entry")
+    se.company = company
+    se.stock_entry_type = "Material Transfer"
+    se.custom_curing_jig = jig_norm
+    se.custom_curing_slot = slot_key
+    if override_reason:
+        se.custom_curing_override_reason = str(override_reason).strip()
+
+    if active_sns:
+        # OUT flow: WIP Curing PU -> WIP Final Inspection
+        action = "OUT"
+        by_item = {}
+        for row in active_sns:
+            by_item.setdefault(row.item_code, []).append(row.name)
+        for ic, sns in by_item.items():
+            se.append(
+                "items",
+                {
+                    "item_code": ic,
+                    "s_warehouse": CURING_WAREHOUSE,
+                    "t_warehouse": final_wh,
+                    "qty": len(sns),
+                    "use_serial_batch_fields": 1,
+                    "serial_no": "\n".join(sns),
+                },
+            )
+    else:
+        # IN flow: WIP Assembly Line -> WIP Curing PU
+        action = "IN"
+        wo_name = str(work_order or "").strip()
+        ic = str(item_code or "").strip()
+        if wo_name and not ic:
+            ic = frappe.db.get_value("Work Order", wo_name, "production_item") or ""
+        if not ic:
+            frappe.throw(_("Item Code atau Work Order wajib diisi untuk Scan IN."))
+        if wo_name:
+            se.work_order = wo_name
+
+        raw_tokens = [t.strip() for t in re.split(r"[\s,;]+", str(serial_nos or "")) if t.strip()]
+        if not raw_tokens:
+            frappe.throw(_("Masukkan minimal 1 Serial No atau QR Code 24-Hex untuk Scan IN."))
+
+        cfg = _get_item_qr_config(ic)
+        sn_list = []
+        for tok in raw_tokens:
+            if cfg["enabled"] and len(tok) == cfg["qr_length"]:
+                norm_qr = validate_qr_format(tok, cfg["qr_length"])
+                sn_val = extract_sn_from_qr(norm_qr, cfg["positions"])
+                if not frappe.db.exists("Serial No", sn_val):
+                    sn_doc = frappe.get_doc(
+                        {
+                            "doctype": "Serial No",
+                            "serial_no": sn_val,
+                            "item_code": ic,
+                            "custom_qr_code": norm_qr,
+                        }
+                    )
+                    sn_doc.insert(ignore_permissions=True)
+                sn_list.append(sn_val)
+            else:
+                sn_list.append(tok)
+
+        se.append(
+            "items",
+            {
+                "item_code": ic,
+                "s_warehouse": assembly_wh,
+                "t_warehouse": CURING_WAREHOUSE,
+                "qty": len(sn_list),
+                "use_serial_batch_fields": 1,
+                "serial_no": "\n".join(sn_list),
+            },
+        )
+
+    se.insert(ignore_permissions=True)
+    se.submit()
+    frappe.db.commit()
+    return {
+        "ok": True,
+        "action": action,
+        "jig": jig_norm,
+        "slot": slot_key,
+        "stock_entry": se.name,
+        "state": get_pu_rack_state(),
     }
 
 
