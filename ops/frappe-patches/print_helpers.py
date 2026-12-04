@@ -99,7 +99,7 @@ def cl_fg_barcode_data_uri(text):
         options={
             "write_text": False,
             "module_width": 0.36,
-            "module_height": 15.0,
+            "module_height": 22.0,
             "quiet_zone": 1.5,
             "dpi": 200,
         },

@@ -480,6 +480,7 @@ def build_work_order_html():
   }
   table.cl-wt td.c { text-align: center; }
   table.cl-wt td.tl { text-align: left; vertical-align: top; padding-top: 0.8mm; }
+  .cl-wo-colon-lbl { display: inline-block; width: 11.5mm; }
   .print-format table.cl-wo-lower,
   table.cl-wo-lower {
     width: 100%;
@@ -598,20 +599,20 @@ def build_work_order_html():
         <td>Line</td>
         <td class="c">{{ line_name }}</td>
         <td class="c">Plan</td>
-        <td>OK</td>
+        <td><span class="cl-wo-colon-lbl">OK</span>:</td>
       </tr>
       <tr>
         <td>{{ wo_no }}</td>
         <td>Shift</td>
         <td class="c">{{ shift_val }}</td>
         <td class="c">{{ plan_disp }}</td>
-        <td>NG</td>
+        <td><span class="cl-wo-colon-lbl">NG</span>:</td>
       </tr>
       <tr>
         <td>Part Number</td>
         <td colspan="2" class="c">{{ part_no }}</td>
         <td>Start Date</td>
-        <td rowspan="2" class="tl">TOTAL</td>
+        <td rowspan="2" class="tl"><span class="cl-wo-colon-lbl">TOTAL</span>:</td>
       </tr>
       <tr>
         <td>Part Name</td>
@@ -685,7 +686,7 @@ def build_fg_label_html():
   }
   .cl-fg-lbl {
     width: 100%;
-    height: 143pt;
+    height: auto;
     border: 1.1pt solid #000;
     background: #fff;
     box-sizing: border-box;
@@ -694,7 +695,6 @@ def build_fg_label_html():
   .print-format table.cl-fg-tbl,
   table.cl-fg-tbl {
     width: 100%;
-    height: 100%;
     border-collapse: collapse !important;
     table-layout: fixed;
   }
@@ -766,17 +766,17 @@ def build_fg_label_html():
   td.cl-fg-qa-box {
     border-left: 1.1pt solid #000 !important;
   }
-  tr.cl-fg-bcode-row { height: 50pt; }
+  tr.cl-fg-bcode-row { height: 48pt; }
   td.cl-fg-bcode-cell {
     border-top: 1.1pt solid #000 !important;
     border-bottom: none !important;
     text-align: center;
-    padding: 2pt 3pt 1pt 3pt !important;
+    padding: 2pt 3pt 2pt 3pt !important;
     vertical-align: middle !important;
   }
   td.cl-fg-bcode-cell img {
     width: 96%;
-    max-height: 46pt;
+    max-height: 45pt;
     height: auto;
     display: inline-block;
     vertical-align: middle;
