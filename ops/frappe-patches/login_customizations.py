@@ -153,22 +153,25 @@ def patch_login_js(issues=None):
         print("login_customizations: guard $ diterapkan di login.js", done)
 
 
-def patch_template():
+def patch_template(css_changed=False):
     if not os.path.exists(SPLIT_TEMPLATE):
         return
     content = _read(SPLIT_TEMPLATE)
     updated = content.replace(POWERED_OLD, POWERED_NEW)
-    updated, count = re.subn(
-        r"(login_split\.css\?v=)(\d+)",
-        lambda m: m.group(1) + str(int(m.group(2)) + 1),
-        updated,
-    )
+    count = 0
+    if css_changed or updated != content:
+        updated, count = re.subn(
+            r"(login_split\.css\?v=)(\d+)",
+            lambda m: m.group(1) + str(int(m.group(2)) + 1),
+            updated,
+        )
     if updated != content:
         _write(SPLIT_TEMPLATE, updated)
         print("login_customizations: template login diperbarui (css bump x%d)" % count)
 
 
 def patch_css():
+    changed = False
     for path in CSS_PATHS:
         if not os.path.exists(path):
             continue
@@ -183,15 +186,17 @@ def patch_css():
             added.append("mobile")
         if added:
             _write(path, updated)
+            changed = True
             print("login_customizations: CSS", ",".join(added), "di", path)
+    return changed
 
 
 def apply_all():
     issues = []
     set_hero_logo()
     patch_login_js(issues)
-    patch_template()
-    patch_css()
+    css_changed = patch_css()
+    patch_template(css_changed=css_changed)
     try:
         from incl_custom.migration_fixes import fix_all
 
