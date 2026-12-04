@@ -319,8 +319,57 @@ def on_submit_stock_entry(doc, method=None):
                     )
 
 
+DESTINATION_CODES = {
+    "Chennai": "2S853",
+    "Surajpur": "23853",
+}
+
+DELIVERY_TYPE_CODES = {
+    ("Chennai", "Regular"): "9962",
+    ("Chennai", "Non Regular"): "1236",
+    ("Chennai", "CKD"): "2S85",
+    ("Surajpur", "Regular"): "9101",
+    ("Surajpur", "Non Regular"): "2385",
+    ("Surajpur", "CKD"): "9201",
+}
+
+
+def auto_fill_delivery_metadata(doc):
+    """Isi otomatis Destination Code, Type Code, dan Shipping Address dari master C:\\app-do."""
+    dest = (doc.get("custom_destination") or "").strip()
+    ship_addr = (doc.get("shipping_address_name") or "").strip()
+    if not dest and ship_addr:
+        if "Chennai" in ship_addr:
+            dest = "Chennai"
+            doc.custom_destination = dest
+        elif "Surajpur" in ship_addr:
+            dest = "Surajpur"
+            doc.custom_destination = dest
+
+    if dest:
+        doc.custom_destination_code = DESTINATION_CODES.get(dest, "")
+        if doc.get("customer") == "IYM":
+            candidate = f"IYM - {dest} ({DESTINATION_CODES.get(dest, '')})-Shipping"
+            if frappe.db.exists("Address", candidate) and dest not in ship_addr:
+                doc.shipping_address_name = candidate
+    else:
+        doc.custom_destination_code = ""
+
+    dtype = (doc.get("custom_delivery_type") or "").strip()
+    if dest and dtype:
+        doc.custom_type_code = DELIVERY_TYPE_CODES.get((dest, dtype), "")
+    else:
+        doc.custom_type_code = ""
+
+
+def validate_sales_order(doc, method=None):
+    """Auto-fill Destination Code & Type Code pada Sales Order."""
+    auto_fill_delivery_metadata(doc)
+
+
 def validate_delivery_note(doc, method=None):
-    """Validasi anti-duplikat Serial Number dan QR Code sebelum pengiriman ke Customer."""
+    """Auto-fill Destination/Type Code & validasi anti-duplikat Serial/QR pada Delivery Note."""
+    auto_fill_delivery_metadata(doc)
     _check_no_duplicate_serials_and_qrs(doc.get("items"), _("Delivery Note"))
 
 
@@ -405,6 +454,33 @@ def ensure_custom_fields():
                 "options": "\nRegular\nNon Regular\nCKD",
                 "insert_after": "order_type",
             },
+            {
+                "fieldname": "custom_destination",
+                "label": "Destination",
+                "fieldtype": "Select",
+                "options": "\nChennai\nSurajpur",
+                "insert_after": "custom_delivery_type",
+            },
+            {
+                "fieldname": "custom_destination_code",
+                "label": "Destination Code",
+                "fieldtype": "Data",
+                "read_only": 1,
+                "insert_after": "custom_destination",
+            },
+            {
+                "fieldname": "custom_type_code",
+                "label": "Type Code",
+                "fieldtype": "Data",
+                "read_only": 1,
+                "insert_after": "custom_destination_code",
+            },
+            {
+                "fieldname": "custom_bucket_no",
+                "label": "Bucket No.",
+                "fieldtype": "Data",
+                "insert_after": "custom_type_code",
+            },
         ],
         "Delivery Note": [
             {
@@ -413,6 +489,33 @@ def ensure_custom_fields():
                 "fieldtype": "Select",
                 "options": "\nRegular\nNon Regular\nCKD",
                 "insert_after": "customer_name",
+            },
+            {
+                "fieldname": "custom_destination",
+                "label": "Destination",
+                "fieldtype": "Select",
+                "options": "\nChennai\nSurajpur",
+                "insert_after": "custom_delivery_type",
+            },
+            {
+                "fieldname": "custom_destination_code",
+                "label": "Destination Code",
+                "fieldtype": "Data",
+                "read_only": 1,
+                "insert_after": "custom_destination",
+            },
+            {
+                "fieldname": "custom_type_code",
+                "label": "Type Code",
+                "fieldtype": "Data",
+                "read_only": 1,
+                "insert_after": "custom_destination_code",
+            },
+            {
+                "fieldname": "custom_bucket_no",
+                "label": "Bucket No.",
+                "fieldtype": "Data",
+                "insert_after": "custom_type_code",
             },
         ],
     }

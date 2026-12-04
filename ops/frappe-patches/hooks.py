@@ -66,6 +66,9 @@ doc_events = {
         "validate": "incl_custom.manufacturing_controls.validate_stock_entry",
         "on_submit": "incl_custom.manufacturing_controls.on_submit_stock_entry",
     },
+    "Sales Order": {
+        "validate": "incl_custom.manufacturing_controls.validate_sales_order",
+    },
     "Delivery Note": {
         "validate": "incl_custom.manufacturing_controls.validate_delivery_note",
     },
