@@ -9,6 +9,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
   page.set_primary_action(__("Scan QR Jig (Kamera)"), () => open_camera_scanner("JIG"));
   page.set_secondary_action(__("Input Manual Jig"), () => open_manual_modal());
+  page.add_inner_button(__("Customize Grid & Layer"), () => open_settings_modal());
 
   const style = `
     <style>
@@ -474,11 +475,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
     const layers = state.layers || 7, rows = state.rows || ["A", "B"], cols = state.cols || 3, perLayer = rows.length * cols;
     let layersHtml = "";
-    for (let l = layers; l >= 1; l--) {
+    for (let l = 1; l <= layers; l++) {
       let slotsHtml = "";
       for (let rIdx = 0; rIdx < rows.length; rIdx++) {
         for (let c = 1; c <= cols; c++) {
           const g = (l - 1) * perLayer + rIdx * cols + c;
+          if (g > (state.max_jigs || layers * perLayer)) continue;
           const jig = "JIG-" + String(g).padStart(2, "0");
           const slotKey = `L${l}-${rows[rIdx]}${c}`;
           const info = (state.active_slots || {})[slotKey];
@@ -512,7 +514,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       layersHtml += `
         <div class="rack-layer-card">
           <div class="rack-layer-hdr"><span>LAYER ${l}</span><span>${rows.join(" / ")} &times; ${cols}</span></div>
-          <div class="rack-layer-grid">${slotsHtml}</div>
+          <div class="rack-layer-grid" style="grid-template-columns:repeat(${cols}, 1fr);">${slotsHtml}</div>
         </div>
       `;
     }
@@ -622,6 +624,42 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       primary_action_label: isOut ? __("Proses OUT") : __("Proses Scan"),
       primary_action(vals) {
         submit_jig_scan(vals.jig_id, vals.qty, vals.override_reason, () => d.hide());
+      },
+    });
+    d.show();
+  }
+
+  function open_settings_modal() {
+    if (!state) return;
+    if (!state.is_admin) {
+      frappe.msgprint(__("Pengaturan Customize Grid & Layer hanya untuk Admin (System Manager)."));
+      return;
+    }
+    const d = new frappe.ui.Dialog({
+      title: __("Customize Grid & Total Layer Rak PU"),
+      fields: [
+        { fieldname: "layers", fieldtype: "Int", label: __("Total Layer (1-50)"), reqd: 1, default: state.layers || 7 },
+        { fieldname: "rows", fieldtype: "Int", label: __("Baris per Layer (1-24, e.g. 2 = A/B)"), reqd: 1, default: state.rows_n || 2 },
+        { fieldname: "cols", fieldtype: "Int", label: __("Kolom per Layer (1-12)"), reqd: 1, default: state.cols || 3 },
+        { fieldname: "max_jigs", fieldtype: "Int", label: __("Max Jigs Aktif"), reqd: 1, default: state.max_jigs || 42 },
+        { fieldname: "standard_hours", fieldtype: "Float", label: __("Standar Curing (Jam)"), reqd: 1, default: state.standard_hours || 12 },
+        { fieldname: "qty_per_jig", fieldtype: "Int", label: __("Qty Unit per Jig"), reqd: 1, default: state.default_qty_per_jig || 42 },
+      ],
+      primary_action_label: __("Simpan Pengaturan"),
+      primary_action(vals) {
+        frappe.call({
+          method: "incl_custom.manufacturing_controls.update_pu_rack_settings",
+          args: vals,
+          freeze: true,
+          callback(r) {
+            if (r.message) {
+              state = r.message;
+              render();
+              frappe.show_alert({ message: __("Pengaturan Grid & Layer berhasil diperbarui."), indicator: "green" });
+              d.hide();
+            }
+          },
+        });
       },
     });
     d.show();

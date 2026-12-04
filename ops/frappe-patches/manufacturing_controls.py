@@ -232,11 +232,42 @@ def _check_no_duplicate_serials_and_qrs(items, context_label):
             seen_qr[qr] = r.name
 
 
-RACK_LAYERS = 7
-RACK_ROWS = ("A", "B")
-RACK_COLS = 3
-RACK_PER_LAYER = len(RACK_ROWS) * RACK_COLS
-RACK_MAX_JIGS = RACK_LAYERS * RACK_PER_LAYER  # 42 slots: L1-A1 .. L7-B3
+RACK_ROW_LETTERS = tuple("ABCDEFGHIJKLMNOPQRSTUVWX")
+
+
+def _get_rack_config():
+    def _int(key, default, lo, hi):
+        try:
+            v = int(frappe.db.get_default(key) or default)
+            return max(lo, min(hi, v))
+        except Exception:
+            return default
+
+    def _flt(key, default, lo):
+        try:
+            v = float(frappe.db.get_default(key) or default)
+            return v if v >= lo else default
+        except Exception:
+            return default
+
+    layers = _int("incl_rack_layers", 7, 1, 50)
+    rows_n = _int("incl_rack_rows", 2, 1, len(RACK_ROW_LETTERS))
+    cols = _int("incl_rack_cols", 3, 1, 12)
+    cap = layers * rows_n * cols
+    max_jigs = _int("incl_rack_max_jigs", cap, 1, cap)
+    std_hours = _flt("incl_rack_std_hours", DEFAULT_CURING_HOURS, 0.1)
+    qty_per_jig = _int("incl_rack_qty_per_jig", 42, 1, 1000)
+    return {
+        "layers": layers,
+        "rows_n": rows_n,
+        "rows": list(RACK_ROW_LETTERS[:rows_n]),
+        "cols": cols,
+        "per_layer": rows_n * cols,
+        "cap": cap,
+        "max_jigs": max_jigs,
+        "standard_hours": std_hours,
+        "qty_per_jig": qty_per_jig,
+    }
 
 
 def normalize_jig_id(raw):
@@ -249,26 +280,31 @@ def normalize_jig_id(raw):
     return t
 
 
-def jig_number(normalized):
+def jig_number(normalized, max_jigs=None):
     m = re.match(r"^JIG-(\d{2,})$", str(normalized or ""))
     if not m:
         return None
     n = int(m.group(1))
-    return n if 1 <= n <= RACK_MAX_JIGS else None
+    limit = max_jigs or _get_rack_config()["max_jigs"]
+    return n if 1 <= n <= limit else None
 
 
-def slot_key_from_jig(jig_num):
-    if not jig_num or jig_num < 1 or jig_num > RACK_MAX_JIGS:
+def slot_key_from_jig(jig_num, cfg=None):
+    cfg = cfg or _get_rack_config()
+    if not jig_num or jig_num < 1 or jig_num > cfg["max_jigs"]:
         return ""
-    layer = ((jig_num - 1) // RACK_PER_LAYER) + 1
-    idx = (jig_num - 1) % RACK_PER_LAYER
-    row_letter = RACK_ROWS[idx // RACK_COLS]
-    col = (idx % RACK_COLS) + 1
+    per_layer = cfg["per_layer"]
+    cols = cfg["cols"]
+    layer = ((jig_num - 1) // per_layer) + 1
+    idx = (jig_num - 1) % per_layer
+    row_letter = cfg["rows"][idx // cols]
+    col = (idx % cols) + 1
     return f"L{layer}-{row_letter}{col}"
 
 
-def _wrap_tag(n):
-    return ((int(n) - 1) % RACK_MAX_JIGS) + 1
+def _wrap_tag(n, max_jigs=None):
+    limit = max_jigs or _get_rack_config()["max_jigs"]
+    return ((int(n) - 1) % max(1, limit)) + 1
 
 
 def _get_rack_seq(key):
@@ -283,6 +319,53 @@ def _advance_rack_seq(key, used_tag):
     nxt = _wrap_tag(int(used_tag) + 1)
     frappe.db.set_default(key, str(nxt))
     return nxt
+
+
+@frappe.whitelist()
+def update_pu_rack_settings(layers=7, rows=2, cols=3, max_jigs=42, standard_hours=12, qty_per_jig=42):
+    """Simpan konfigurasi grid & layer Rak PU Curing (Admin / System Manager only)."""
+    if "System Manager" not in frappe.get_roles(frappe.session.user):
+        frappe.throw(_("Pengaturan Rak PU hanya dapat diubah oleh Admin (System Manager)."))
+
+    _ensure_curing_rack_table()
+    n_layers = int(layers)
+    n_rows = int(rows)
+    n_cols = int(cols)
+    if not (1 <= n_layers <= 50):
+        frappe.throw(_("Total Layer harus antara 1 s.d. 50."))
+    if not (1 <= n_rows <= 24) or not (1 <= n_cols <= 12):
+        frappe.throw(_("Jumlah Baris harus 1-24 dan Kolom harus 1-12."))
+
+    cap = n_layers * n_rows * n_cols
+    n_max = int(max_jigs or cap)
+    if not (1 <= n_max <= cap):
+        frappe.throw(_("Max Jigs harus antara 1 s.d. {0}.").format(cap))
+
+    std_h = float(standard_hours)
+    if std_h <= 0:
+        frappe.throw(_("Standar jam curing harus lebih besar dari 0."))
+    q_jig = int(qty_per_jig)
+    if q_jig <= 0:
+        frappe.throw(_("Qty unit per Jig harus lebih besar dari 0."))
+
+    # Cek jika ada Jig aktif yang berada di luar batas baru
+    active_jigs = frappe.db.sql("SELECT jig_id, slot_key FROM `tabINCL Curing Rack Log` WHERE status = 'CURING'", as_dict=True)
+    for row in active_jigs:
+        m = re.match(r"^JIG-0*(\d+)$", str(row.jig_id or ""))
+        jn = int(m.group(1)) if m else 9999
+        if jn > n_max:
+            frappe.throw(
+                _("Tidak dapat mengecilkan rak: {0} ({1}) masih aktif curing.").format(row.jig_id, row.slot_key)
+            )
+
+    frappe.db.set_default("incl_rack_layers", str(n_layers))
+    frappe.db.set_default("incl_rack_rows", str(n_rows))
+    frappe.db.set_default("incl_rack_cols", str(n_cols))
+    frappe.db.set_default("incl_rack_max_jigs", str(n_max))
+    frappe.db.set_default("incl_rack_std_hours", str(std_h))
+    frappe.db.set_default("incl_rack_qty_per_jig", str(q_jig))
+    frappe.db.commit()
+    return get_pu_rack_state()
 
 
 def _is_admin_override(doc):
@@ -366,6 +449,7 @@ def get_pu_rack_state():
         """,
         as_dict=True,
     )
+    cfg = _get_rack_config()
     by_slot = {}
     now = now_datetime()
     for r in active_rows:
@@ -381,7 +465,7 @@ def get_pu_rack_state():
             "start_time": str(r.start_time),
             "operator": r.operator,
             "elapsed_hours": elapsed_h,
-            "ready": elapsed_h >= DEFAULT_CURING_HOURS,
+            "ready": elapsed_h >= cfg["standard_hours"],
         }
     recent_logs = frappe.db.sql(
         """
@@ -404,12 +488,13 @@ def get_pu_rack_state():
     return {
         "next_in_jig": f"JIG-{_get_rack_seq('incl_rack_next_in'):02d}",
         "next_out_jig": f"JIG-{_get_rack_seq('incl_rack_next_out'):02d}",
-        "standard_hours": DEFAULT_CURING_HOURS,
-        "default_qty_per_jig": 42,
-        "max_jigs": RACK_MAX_JIGS,
-        "layers": RACK_LAYERS,
-        "rows": list(RACK_ROWS),
-        "cols": RACK_COLS,
+        "standard_hours": cfg["standard_hours"],
+        "default_qty_per_jig": cfg["qty_per_jig"],
+        "max_jigs": cfg["max_jigs"],
+        "layers": cfg["layers"],
+        "rows_n": cfg["rows_n"],
+        "rows": cfg["rows"],
+        "cols": cfg["cols"],
         "is_admin": "System Manager" in frappe.get_roles(frappe.session.user),
         "server_now": str(now),
         "active_slots": by_slot,
@@ -419,14 +504,15 @@ def get_pu_rack_state():
 
 
 @frappe.whitelist()
-def scan_pu_rack(jig_id, work_order="", qty=42, override_reason=""):
+def scan_pu_rack(jig_id, work_order="", qty=None, override_reason=""):
     """Scan QR Jig Curing (1 Jig = 42 unit CCU, tanpa scan unit 1-per-1)."""
     _ensure_curing_rack_table()
+    cfg = _get_rack_config()
     jig_norm = normalize_jig_id(jig_id)
-    j_num = jig_number(jig_norm)
+    j_num = jig_number(jig_norm, cfg["max_jigs"])
     if not jig_norm or j_num is None:
-        frappe.throw(_("Jig Code '{0}' tidak valid. Gunakan JIG-01 s.d. JIG-{1:02d}.").format(jig_id, RACK_MAX_JIGS))
-    slot_key = slot_key_from_jig(j_num)
+        frappe.throw(_("Jig Code '{0}' tidak valid. Gunakan JIG-01 s.d. JIG-{1:02d}.").format(jig_id, cfg["max_jigs"]))
+    slot_key = slot_key_from_jig(j_num, cfg)
 
     reason = str(override_reason or "").strip()
     is_override = False
@@ -460,7 +546,7 @@ def scan_pu_rack(jig_id, work_order="", qty=42, override_reason=""):
             )
         st = get_datetime(rec.start_time)
         elapsed_sec = (now - st).total_seconds()
-        req_sec = DEFAULT_CURING_HOURS * 3600.0
+        req_sec = cfg["standard_hours"] * 3600.0
         if not is_override and elapsed_sec < req_sec:
             remain_sec = max(0, int(req_sec - elapsed_sec))
             rem_h = remain_sec // 3600
@@ -468,8 +554,8 @@ def scan_pu_rack(jig_id, work_order="", qty=42, override_reason=""):
             el_h = int(max(0, elapsed_sec) // 3600)
             el_m = int((max(0, elapsed_sec) % 3600) // 60)
             frappe.throw(
-                _("Jig {0} ({1}) belum selesai curing 12 jam: baru {2}j {3}m (sisa {4}j {5}m).").format(
-                    jig_norm, slot_key, el_h, el_m, rem_h, rem_m
+                _("Jig {0} ({1}) belum selesai curing {6:g} jam: baru {2}j {3}m (sisa {4}j {5}m).").format(
+                    jig_norm, slot_key, el_h, el_m, rem_h, rem_m, cfg["standard_hours"]
                 )
             )
         action = "FORCE_OUT" if is_override else "OUT"
@@ -510,7 +596,7 @@ def scan_pu_rack(jig_id, work_order="", qty=42, override_reason=""):
             )
         )
 
-    qty_int = max(1, int(qty or 42))
+    qty_int = max(1, int(qty or cfg["qty_per_jig"]))
     log_id = f"CUR-{now.strftime('%Y%m%d%H%M%S')}-{j_num:02d}"
     frappe.db.sql(
         """
@@ -577,7 +663,7 @@ def validate_stock_entry(doc, method=None):
 
     if jig_norm:
         if j_num is None:
-            frappe.throw(_("Jig Code '{0}' tidak valid. Gunakan format JIG-01 s.d. JIG-{1:02d}.").format(jig_raw, RACK_MAX_JIGS))
+            frappe.throw(_("Jig Code '{0}' tidak valid. Gunakan format JIG-01 s.d. JIG-{1:02d}.").format(jig_raw, _get_rack_config()["max_jigs"]))
         doc.custom_curing_jig = jig_norm
         doc.custom_curing_slot = slot_key_from_jig(j_num)
 
