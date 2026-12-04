@@ -31,6 +31,7 @@ Versi lengkap (dengan tabel bukti) ada di `C:\erp\frappe_docker\CHANGELOG_FIXES.
 | 24 | Docker restart: auto-recover container & asset sync | Infrastruktur |
 | 25 | Dokumentasi agent-agnostik & aturan operasional | Dokumentasi |
 | 26 | Audit `/login`: 404 `/undefined`, idempotensi CSS bump, scheduler aktif | Login/Audit |
+| 27 | Kontrol manufaktur: QR 24-Hex → SN 14-Char, anti-duplikat, Curing PU 12 jam | Manufaktur |
 
 ## Cara menambah entri baru
 1. Pastikan perubahan **terverifikasi**.

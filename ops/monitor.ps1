@@ -59,6 +59,7 @@ try {
     Restore-File 'frappe_docker-backend-1' "$base/patches/v1_0/login_customizations.py" (Join-Path $patchBase 'patch_login_customizations.py') 'apply_all'
     Restore-File 'frappe_docker-backend-1' "$base/migration_fixes.py" (Join-Path $patchBase 'migration_fixes.py') 'derived_requirements'
     Restore-File 'frappe_docker-backend-1' "$base/patches/v1_0/migration_fixes.py" (Join-Path $patchBase 'patch_migration_fixes.py') 'fix_all'
+    Restore-File 'frappe_docker-backend-1' "$base/manufacturing_controls.py" (Join-Path $patchBase 'manufacturing_controls.py') 'DEFAULT_POSITIONS'
 
     # Frontend punya salinan CSS sendiri - jaga agar aturan hide tetap ada.
     $cssFe = @(

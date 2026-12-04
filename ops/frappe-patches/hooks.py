@@ -59,10 +59,21 @@ doc_events = {
     "*": {
         "on_submit": "incl_custom.tools.pdf_on_submit.on_submit",
     },
+    "Serial No": {
+        "validate": "incl_custom.manufacturing_controls.validate_serial_no",
+    },
+    "Stock Entry": {
+        "validate": "incl_custom.manufacturing_controls.validate_stock_entry",
+        "on_submit": "incl_custom.manufacturing_controls.on_submit_stock_entry",
+    },
+    "Delivery Note": {
+        "validate": "incl_custom.manufacturing_controls.validate_delivery_note",
+    },
 }
 
 # Login-page customisations: diterapkan ulang otomatis setelah setiap migrate/update.
 after_migrate = [
     "incl_custom.login_customizations.apply_all",
     "incl_custom.migration_fixes.fix_all",
+    "incl_custom.manufacturing_controls.ensure_custom_fields",
 ]
