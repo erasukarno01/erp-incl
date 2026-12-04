@@ -85,7 +85,7 @@ HEADER_BLOCK = """
           GSTIN: {{ company_doc.gstin or "33AAKCC9972A1ZM" }}
         </div>
       </td>
-      <td style="width: 155pt;"><div class="cl-doc-title">__DOC_TITLE__</div></td>
+      <td style="width: 125pt; white-space: nowrap;"><div class="cl-doc-title">__DOC_TITLE__</div></td>
     </tr>
   </table>
 """
