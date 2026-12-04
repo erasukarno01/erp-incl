@@ -212,6 +212,8 @@ def cl_fg_labels_for_doc(doc):
                 part_number = c0.ref_code
 
         model, part_name = _resolve_fg_model_and_name(part_number, r["item_code"], r["item_name"])
+        if item_doc and getattr(item_doc, "custom_model_code", None):
+            model = item_doc.custom_model_code
 
         total_qty = int(round(float(r["qty"] or 0))) or 1
         box_cap = 50
