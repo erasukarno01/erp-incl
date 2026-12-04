@@ -296,20 +296,73 @@ def _is_admin_override(doc):
     return True
 
 
+def _ensure_curing_rack_table():
+    frappe.db.sql_ddl(
+        """
+        CREATE TABLE IF NOT EXISTS `tabINCL Curing Rack Log` (
+            `name` VARCHAR(64) PRIMARY KEY,
+            `jig_id` VARCHAR(16) NOT NULL,
+            `slot_key` VARCHAR(16) NOT NULL,
+            `work_order` VARCHAR(140) DEFAULT '',
+            `item_code` VARCHAR(140) DEFAULT '',
+            `qty` INT NOT NULL DEFAULT 42,
+            `status` VARCHAR(16) NOT NULL DEFAULT 'CURING',
+            `action` VARCHAR(16) NOT NULL DEFAULT 'IN',
+            `start_time` DATETIME NOT NULL,
+            `end_time` DATETIME NULL,
+            `operator` VARCHAR(140) DEFAULT '',
+            `force_out_reason` TEXT NULL,
+            `creation` DATETIME NOT NULL,
+            INDEX `idx_jig_status` (`jig_id`, `status`),
+            INDEX `idx_slot_status` (`slot_key`, `status`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """
+    )
+
+
+def _resolve_wo_from_input(wo_input):
+    raw = str(wo_input or "").strip()
+    if not raw:
+        return ""
+    if frappe.db.exists("Work Order", raw):
+        return raw
+    # Extract WO No from QR format: <WO_NO>-P<PART>-Q<QTY>-S<SHIFT>
+    m = re.match(r"^(.+?)-P.+?-Q\d+-S\d+$", raw)
+    if m:
+        candidate = m.group(1).strip()
+        if frappe.db.exists("Work Order", candidate):
+            return candidate
+        return candidate
+    return raw
+
+
+@frappe.whitelist()
+def resolve_work_order_qr(wo_input):
+    """Parse QR Work Order atau nomor WO dan kembalikan detail WO untuk local cache UI."""
+    wo_no = _resolve_wo_from_input(wo_input)
+    if not wo_no:
+        frappe.throw(_("Kode Work Order kosong."))
+    wo = frappe.db.get_value(
+        "Work Order",
+        wo_no,
+        ["name", "production_item", "item_name", "qty", "status"],
+        as_dict=True,
+    )
+    if not wo:
+        frappe.throw(_("Work Order '{0}' tidak ditemukan di ERPNext.").format(wo_no))
+    return wo
+
+
 @frappe.whitelist()
 def get_pu_rack_state():
     """Return status 42 slot Rak PU Curing (L1-A1..L7-B3) beserta sisa waktu curing 12 jam."""
+    _ensure_curing_rack_table()
     active_rows = frappe.db.sql(
         """
-        SELECT custom_curing_jig, custom_curing_slot,
-               MIN(custom_curing_start_time) AS start_time,
-               COUNT(*) AS qty,
-               MAX(item_code) AS item_code
-        FROM `tabSerial No`
-        WHERE IFNULL(custom_curing_jig, '') != ''
-          AND custom_curing_start_time IS NOT NULL
-          AND custom_curing_end_time IS NULL
-        GROUP BY custom_curing_jig, custom_curing_slot
+        SELECT name, jig_id, slot_key, work_order, item_code, qty, start_time, operator
+        FROM `tabINCL Curing Rack Log`
+        WHERE status = 'CURING'
+        ORDER BY start_time ASC
         """,
         as_dict=True,
     )
@@ -318,32 +371,27 @@ def get_pu_rack_state():
     for r in active_rows:
         st = get_datetime(r.start_time)
         elapsed_h = round((now - st).total_seconds() / 3600.0, 2)
-        by_slot[r.custom_curing_slot] = {
-            "jig": r.custom_curing_jig,
-            "slot": r.custom_curing_slot,
+        by_slot[r.slot_key] = {
+            "log_id": r.name,
+            "jig": r.jig_id,
+            "slot": r.slot_key,
+            "work_order": r.work_order,
             "item_code": r.item_code,
             "qty": r.qty,
             "start_time": str(r.start_time),
+            "operator": r.operator,
             "elapsed_hours": elapsed_h,
             "ready": elapsed_h >= DEFAULT_CURING_HOURS,
         }
     recent_logs = frappe.db.sql(
         """
-        SELECT DISTINCT se.name, se.posting_date, se.posting_time,
-               se.custom_curing_jig, se.custom_curing_slot,
-               se.work_order, se.owner,
-               MAX(CASE WHEN sed.t_warehouse = %s THEN 'IN' ELSE 'OUT' END) AS action,
-               SUM(sed.qty) AS qty
-        FROM `tabStock Entry` se
-        INNER JOIN `tabStock Entry Detail` sed ON sed.parent = se.name
-        WHERE se.docstatus = 1
-          AND (sed.t_warehouse = %s OR sed.s_warehouse = %s)
-        GROUP BY se.name, se.posting_date, se.posting_time,
-                 se.custom_curing_jig, se.custom_curing_slot, se.work_order, se.owner
-        ORDER BY se.posting_date DESC, se.posting_time DESC, se.creation DESC
+        SELECT name, jig_id AS custom_curing_jig, slot_key AS custom_curing_slot,
+               work_order, item_code, qty, action, status,
+               start_time, end_time, operator, force_out_reason
+        FROM `tabINCL Curing Rack Log`
+        ORDER BY COALESCE(end_time, start_time) DESC, creation DESC
         LIMIT 20
         """,
-        (CURING_WAREHOUSE, CURING_WAREHOUSE, CURING_WAREHOUSE),
         as_dict=True,
     )
     open_wos = frappe.get_all(
@@ -357,6 +405,7 @@ def get_pu_rack_state():
         "next_in_jig": f"JIG-{_get_rack_seq('incl_rack_next_in'):02d}",
         "next_out_jig": f"JIG-{_get_rack_seq('incl_rack_next_out'):02d}",
         "standard_hours": DEFAULT_CURING_HOURS,
+        "default_qty_per_jig": 42,
         "max_jigs": RACK_MAX_JIGS,
         "layers": RACK_LAYERS,
         "rows": list(RACK_ROWS),
@@ -370,112 +419,117 @@ def get_pu_rack_state():
 
 
 @frappe.whitelist()
-def scan_pu_rack(jig_id, serial_nos="", work_order="", item_code="", override_reason=""):
-    """Scan IN (Assembly -> WIP Curing PU) atau OUT (WIP Curing PU -> Final Inspection) via Stock Entry."""
+def scan_pu_rack(jig_id, work_order="", qty=42, override_reason=""):
+    """Scan QR Jig Curing (1 Jig = 42 unit CCU, tanpa scan unit 1-per-1)."""
+    _ensure_curing_rack_table()
     jig_norm = normalize_jig_id(jig_id)
     j_num = jig_number(jig_norm)
     if not jig_norm or j_num is None:
         frappe.throw(_("Jig Code '{0}' tidak valid. Gunakan JIG-01 s.d. JIG-{1:02d}.").format(jig_id, RACK_MAX_JIGS))
     slot_key = slot_key_from_jig(j_num)
 
-    # Cek apakah Jig sedang aktif terisi di WIP Curing PU
-    active_sns = frappe.get_all(
-        "Serial No",
-        filters={
-            "custom_curing_jig": jig_norm,
-            "custom_curing_start_time": ["is", "set"],
-            "custom_curing_end_time": ["is", "not set"],
-        },
-        fields=["name", "item_code"],
+    reason = str(override_reason or "").strip()
+    is_override = False
+    if reason:
+        if "System Manager" not in frappe.get_roles(frappe.session.user):
+            frappe.throw(_("Force Out / Override hanya diizinkan untuk Admin (System Manager)."))
+        if len(reason) < 5:
+            frappe.throw(_("Alasan Force Out / Override minimal 5 karakter."))
+        is_override = True
+
+    now = now_datetime()
+    active = frappe.db.sql(
+        """
+        SELECT name, jig_id, slot_key, work_order, item_code, qty, start_time
+        FROM `tabINCL Curing Rack Log`
+        WHERE jig_id = %s AND status = 'CURING'
+        LIMIT 1
+        """,
+        (jig_norm,),
+        as_dict=True,
     )
 
-    company = frappe.defaults.get_user_default("Company") or "CHAO LONG INDIA PRIVATE LIMITED"
-    assembly_wh = "WIP Assembly Line - INCL"
-    final_wh = "WIP Final Inspection - INCL"
-
-    se = frappe.new_doc("Stock Entry")
-    se.company = company
-    se.stock_entry_type = "Material Transfer"
-    se.custom_curing_jig = jig_norm
-    se.custom_curing_slot = slot_key
-    if override_reason:
-        se.custom_curing_override_reason = str(override_reason).strip()
-
-    if active_sns:
-        # OUT flow: WIP Curing PU -> WIP Final Inspection
-        action = "OUT"
-        by_item = {}
-        for row in active_sns:
-            by_item.setdefault(row.item_code, []).append(row.name)
-        for ic, sns in by_item.items():
-            se.append(
-                "items",
-                {
-                    "item_code": ic,
-                    "s_warehouse": CURING_WAREHOUSE,
-                    "t_warehouse": final_wh,
-                    "qty": len(sns),
-                    "use_serial_batch_fields": 1,
-                    "serial_no": "\n".join(sns),
-                },
+    if active:
+        rec = active[0]
+        expected_out = _get_rack_seq("incl_rack_next_out")
+        if not is_override and j_num != expected_out:
+            frappe.throw(
+                _("Urutan Rak PU (OUT) harus JIG-{0:02d} (Slot {1}). '{2}' belum gilirannya.").format(
+                    expected_out, slot_key_from_jig(expected_out), jig_norm
+                )
             )
-    else:
-        # IN flow: WIP Assembly Line -> WIP Curing PU
-        action = "IN"
-        wo_name = str(work_order or "").strip()
-        ic = str(item_code or "").strip()
-        if wo_name and not ic:
-            ic = frappe.db.get_value("Work Order", wo_name, "production_item") or ""
-        if not ic:
-            frappe.throw(_("Item Code atau Work Order wajib diisi untuk Scan IN."))
-        if wo_name:
-            se.work_order = wo_name
+        st = get_datetime(rec.start_time)
+        elapsed_sec = (now - st).total_seconds()
+        req_sec = DEFAULT_CURING_HOURS * 3600.0
+        if not is_override and elapsed_sec < req_sec:
+            remain_sec = max(0, int(req_sec - elapsed_sec))
+            rem_h = remain_sec // 3600
+            rem_m = (remain_sec % 3600) // 60
+            el_h = int(max(0, elapsed_sec) // 3600)
+            el_m = int((max(0, elapsed_sec) % 3600) // 60)
+            frappe.throw(
+                _("Jig {0} ({1}) belum selesai curing 12 jam: baru {2}j {3}m (sisa {4}j {5}m).").format(
+                    jig_norm, slot_key, el_h, el_m, rem_h, rem_m
+                )
+            )
+        action = "FORCE_OUT" if is_override else "OUT"
+        frappe.db.sql(
+            """
+            UPDATE `tabINCL Curing Rack Log`
+            SET status = 'DONE', action = %s, end_time = %s, force_out_reason = %s
+            WHERE name = %s
+            """,
+            (action, now, reason or None, rec.name),
+        )
+        _advance_rack_seq("incl_rack_next_out", j_num)
+        frappe.db.commit()
+        return {
+            "ok": True,
+            "action": action,
+            "jig": jig_norm,
+            "slot": slot_key,
+            "qty": rec.qty,
+            "work_order": rec.work_order,
+            "log_id": rec.name,
+            "state": get_pu_rack_state(),
+        }
 
-        raw_tokens = [t.strip() for t in re.split(r"[\s,;]+", str(serial_nos or "")) if t.strip()]
-        if not raw_tokens:
-            frappe.throw(_("Masukkan minimal 1 Serial No atau QR Code 24-Hex untuk Scan IN."))
+    # IN flow: 1 Jig = 42 pcs (default), tanpa scan unit 1-per-1
+    wo_no = _resolve_wo_from_input(work_order)
+    if not wo_no:
+        frappe.throw(_("Work Order aktif belum dipilih/scan untuk proses IN."))
+    wo_doc = frappe.db.get_value("Work Order", wo_no, ["name", "production_item"], as_dict=True)
+    if not wo_doc:
+        frappe.throw(_("Work Order '{0}' tidak ditemukan di ERPNext.").format(wo_no))
 
-        cfg = _get_item_qr_config(ic)
-        sn_list = []
-        for tok in raw_tokens:
-            if cfg["enabled"] and len(tok) == cfg["qr_length"]:
-                norm_qr = validate_qr_format(tok, cfg["qr_length"])
-                sn_val = extract_sn_from_qr(norm_qr, cfg["positions"])
-                if not frappe.db.exists("Serial No", sn_val):
-                    sn_doc = frappe.get_doc(
-                        {
-                            "doctype": "Serial No",
-                            "serial_no": sn_val,
-                            "item_code": ic,
-                            "custom_qr_code": norm_qr,
-                        }
-                    )
-                    sn_doc.insert(ignore_permissions=True)
-                sn_list.append(sn_val)
-            else:
-                sn_list.append(tok)
-
-        se.append(
-            "items",
-            {
-                "item_code": ic,
-                "s_warehouse": assembly_wh,
-                "t_warehouse": CURING_WAREHOUSE,
-                "qty": len(sn_list),
-                "use_serial_batch_fields": 1,
-                "serial_no": "\n".join(sn_list),
-            },
+    expected_in = _get_rack_seq("incl_rack_next_in")
+    if not is_override and j_num != expected_in:
+        frappe.throw(
+            _("Urutan Rak PU (IN) harus JIG-{0:02d} (Slot {1}). '{2}' belum gilirannya.").format(
+                expected_in, slot_key_from_jig(expected_in), jig_norm
+            )
         )
 
-    se.insert(ignore_permissions=True)
-    se.submit()
+    qty_int = max(1, int(qty or 42))
+    log_id = f"CUR-{now.strftime('%Y%m%d%H%M%S')}-{j_num:02d}"
+    frappe.db.sql(
+        """
+        INSERT INTO `tabINCL Curing Rack Log`
+        (name, jig_id, slot_key, work_order, item_code, qty, status, action, start_time, operator, creation)
+        VALUES (%s, %s, %s, %s, %s, %s, 'CURING', 'IN', %s, %s, %s)
+        """,
+        (log_id, jig_norm, slot_key, wo_doc.name, wo_doc.production_item, qty_int, now, frappe.session.user, now),
+    )
+    _advance_rack_seq("incl_rack_next_in", j_num)
     frappe.db.commit()
     return {
         "ok": True,
-        "action": action,
+        "action": "IN",
         "jig": jig_norm,
         "slot": slot_key,
-        "stock_entry": se.name,
+        "qty": qty_int,
+        "work_order": wo_doc.name,
+        "log_id": log_id,
         "state": get_pu_rack_state(),
     }
 
