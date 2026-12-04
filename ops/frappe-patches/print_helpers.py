@@ -99,16 +99,22 @@ def cl_fg_barcode_data_uri(text):
         options={
             "write_text": False,
             "module_width": 0.36,
-            "module_height": 14.0,
-            "quiet_zone": 2.0,
+            "module_height": 15.0,
+            "quiet_zone": 1.5,
             "dpi": 200,
         },
     )
     raw_buf.seek(0)
     bar_img = Image.open(raw_buf).convert("RGB")
+    # Crop top/bottom whitespace from python-barcode ImageWriter so bars fill space cleanly
+    gray = bar_img.convert("L")
+    inv = gray.point(lambda p: 255 if p < 200 else 0)
+    bbox_bars = inv.getbbox()
+    if bbox_bars:
+        bar_img = bar_img.crop((0, max(0, bbox_bars[1] - 2), bar_img.width, min(bar_img.height, bbox_bars[3] + 2)))
     bw, bh = bar_img.size
 
-    # Add crisp human-readable text strip below bars
+    # Add crisp human-readable text strip tight below bars
     font = None
     for fpath in [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -120,14 +126,14 @@ def cl_fg_barcode_data_uri(text):
     if font is None:
         font = ImageFont.load_default()
 
-    txt_h = 30
+    txt_h = 26
     out = Image.new("RGB", (bw, bh + txt_h), "#FFFFFF")
     out.paste(bar_img, (0, 0))
     draw = ImageDraw.Draw(out)
     bbox = draw.textbbox((0, 0), str(text), font=font)
     tw = bbox[2] - bbox[0]
     tx = max(0, (bw - tw) // 2)
-    draw.text((tx, bh - 2), str(text), fill="#000000", font=font)
+    draw.text((tx, bh + 1), str(text), fill="#000000", font=font)
 
     final_buf = io.BytesIO()
     out.save(final_buf, format="PNG")
