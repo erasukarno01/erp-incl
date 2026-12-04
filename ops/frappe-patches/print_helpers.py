@@ -203,7 +203,7 @@ def cl_fg_labels_for_doc(doc):
                     "part_number": part_number,
                     "qty_pcs": b_qty,
                     "prod_date": prod_disp,
-                    "inspector": inspector,
+                    "inspector": "",
                     "box_no": b_idx,
                     "total_boxes": num_boxes,
                     "barcode_text": b_text,

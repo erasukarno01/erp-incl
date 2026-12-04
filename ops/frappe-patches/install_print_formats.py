@@ -436,19 +436,21 @@ def build_work_order_html():
     padding-left: 3mm;
     color: #000;
   }
+  .print-format table.cl-wt,
   table.cl-wt {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: collapse !important;
     table-layout: fixed;
-    border: 1.4pt solid #000;
+    border: 1.4pt solid #000 !important;
   }
+  .print-format table.cl-wt td,
   table.cl-wt td {
-    border: 0.7pt solid #000;
+    border: 0.7pt solid #000 !important;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 8.2pt;
-    padding: 0 1.2mm;
+    padding: 0 1.2mm !important;
     height: 5.5mm;
-    vertical-align: middle;
+    vertical-align: middle !important;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -692,18 +694,20 @@ def build_fg_label_html():
     table-layout: fixed;
   }
   .cl-fg-body tr { height: 12.7pt; }
+  .print-format .cl-fg-body td,
   .cl-fg-body td {
     border: none;
-    border-bottom: 0.8pt solid #000;
-    padding: 0 3.5pt;
-    vertical-align: middle;
+    border-bottom: 0.8pt solid #000 !important;
+    padding: 0 3.5pt !important;
+    vertical-align: middle !important;
     line-height: 1.1;
     color: #000;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .cl-fg-body tr:last-child td { border-bottom: none; }
+  .print-format .cl-fg-body tr:last-child td,
+  .cl-fg-body tr:last-child td { border-bottom: none !important; }
   .cl-fg-k {
     width: 49pt;
     font-size: 6.8pt;
