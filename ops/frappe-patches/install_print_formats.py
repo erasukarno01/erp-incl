@@ -400,7 +400,7 @@ def build_work_order_html():
   }
   .cl-wo-block {
     width: 100%;
-    height: 82mm;
+    height: auto;
     padding: 2mm 2.5mm;
     border: 1.4pt solid #000 !important;
     box-sizing: border-box;
@@ -524,7 +524,7 @@ def build_work_order_html():
     vertical-align: middle !important;
   }
   td.cl-wo-sign-space {
-    height: 19.5mm;
+    height: 25mm;
   }
   td.cl-wo-sign-line {
     border-top: 0.7pt solid #000 !important;
@@ -535,7 +535,7 @@ def build_work_order_html():
   .cl-wo-qr-cell {
     text-align: center !important;
     vertical-align: middle !important;
-    padding: 2pt 3pt !important;
+    padding: 3.5pt 3pt !important;
   }
   .cl-wo-qr-code {
     font-family: "Arial Black", Arial, Helvetica, sans-serif;
@@ -544,17 +544,17 @@ def build_work_order_html():
     letter-spacing: 0.05mm;
     text-align: center;
     white-space: nowrap;
-    margin-bottom: 1.5pt;
+    margin-bottom: 2.5pt;
     color: #000;
   }
   .cl-wo-qr-img {
-    width: 24mm;
-    height: 24mm;
+    width: 27mm;
+    height: 27mm;
     display: block;
     margin: 0 auto;
   }
   .cl-wo-doc-code {
-    margin-top: 1.5pt;
+    margin-top: 2.5pt;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 6.8pt;
     font-weight: 700;
