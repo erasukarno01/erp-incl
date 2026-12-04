@@ -387,66 +387,429 @@ def build_material_request_html():
 
 
 def build_work_order_html():
-    return (
-        COMMON_CSS
-        + '<div class="cl-doc-wrap">'
-        + HEADER_BLOCK.replace("__DOC_TITLE__", "WORK ORDER")
-        + """
-        <table class="cl-info-grid">
-          <tr>
-            <td style="width: 68%;">
-              <table class="cl-box">
-                <tr><td class="cl-box-hdr">PRODUCTION TARGET</td></tr>
-                <tr><td class="cl-box-body">
-                  <strong>Item:</strong> {{ doc.production_item }} — {{ doc.item_name }}<br>
-                  <strong>Qty to Manufacture:</strong> {{ (doc.qty | int) if (doc.qty % 1 == 0) else doc.qty }} {{ doc.stock_uom }}<br>
-                  <strong>BOM No:</strong> {{ doc.bom_no }}<br>
-                  <strong>WIP / FG Warehouse:</strong> {{ doc.wip_warehouse or "-" }} &rarr; {{ doc.fg_warehouse or "-" }}
-                </td></tr>
-              </table>
-            </td>
-            <td style="width: 2%;"></td>
-            <td style="width: 30%;">
-              <table class="cl-meta-box">
-                <tr><td class="cl-meta-lbl">WO NO</td><td class="cl-meta-col">:</td><td class="cl-meta-val"><strong>{{ doc.name }}</strong></td></tr>
-                <tr><td class="cl-meta-lbl">DATE</td><td class="cl-meta-col">:</td><td class="cl-meta-val">{{ frappe.utils.formatdate(doc.creation, "dd-MMM-yy") }}</td></tr>
-                <tr><td class="cl-meta-lbl">START</td><td class="cl-meta-col">:</td><td class="cl-meta-val">{{ frappe.utils.formatdate(doc.planned_start_date, "dd-MMM-yy") if doc.planned_start_date else "-" }}</td></tr>
-                <tr><td class="cl-meta-lbl">STATUS</td><td class="cl-meta-col">:</td><td class="cl-meta-val">{{ doc.status }}</td></tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-        {% set row_count = doc.required_items | length %}
-        {% set spacer_px = [240 - (row_count * 18), 25] | max %}
-        <table class="cl-items-tbl">
-          <thead>
+    return """
+<style>
+  @page { size: A4 portrait; margin: 5mm 10mm; }
+  html, body, .print-format { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 100% !important; max-width: 100% !important; }
+  .cl-wo-sheet {
+    width: 100%;
+    padding: 0;
+    font-family: Calibri, Arial, Helvetica, sans-serif;
+    color: #000;
+    box-sizing: border-box;
+  }
+  .cl-wo-block {
+    width: 100%;
+    height: 82mm;
+    padding: 0.5mm 0;
+    box-sizing: border-box;
+  }
+  .cl-wo-cut-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2mm 0 2.5mm 0;
+  }
+  .cl-wo-cut-tbl td {
+    border: none;
+    border-top: 0.75pt dashed #888;
+    height: 1pt;
+    padding: 0;
+    font-size: 1pt;
+    line-height: 1pt;
+  }
+  .cl-wo-head-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5mm;
+  }
+  .cl-wo-head-tbl td {
+    border: none;
+    padding: 0;
+    vertical-align: middle;
+  }
+  .cl-wo-title {
+    font-family: "Arial Rounded MT Bold", Arial, Helvetica, sans-serif;
+    font-weight: 900;
+    font-size: 25pt;
+    line-height: 1;
+    letter-spacing: 0.2mm;
+    padding-left: 3mm;
+    color: #000;
+  }
+  table.cl-wt {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 1.4pt solid #000;
+  }
+  table.cl-wt td {
+    border: 0.7pt solid #000;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8.2pt;
+    padding: 0 1.2mm;
+    height: 5.5mm;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #000;
+  }
+  table.cl-wt td.c { text-align: center; }
+  table.cl-wt td.tl { text-align: left; vertical-align: top; padding-top: 0.8mm; }
+  .cl-wo-lower {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2.5mm;
+  }
+  .cl-wo-lower > tbody > tr > td {
+    border: none;
+    padding: 0;
+    vertical-align: top;
+  }
+  .cl-wo-sign-tbl {
+    border-collapse: collapse;
+    margin-top: 4.5mm;
+    margin-left: 1mm;
+  }
+  .cl-wo-sign-tbl td {
+    border: none;
+    padding: 0;
+    vertical-align: top;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9pt;
+    color: #000;
+  }
+  td.cl-wo-sign-role {
+    width: 25mm;
+    height: 19mm;
+  }
+  td.cl-wo-sign-gap {
+    width: 7mm;
+  }
+  td.cl-wo-sign-line {
+    border-top: 0.75pt solid #000 !important;
+    padding-top: 1mm !important;
+    font-size: 9pt;
+  }
+  .cl-wo-qr-code {
+    font-family: "Arial Black", Arial, Helvetica, sans-serif;
+    font-weight: 900;
+    font-size: 5.4pt;
+    letter-spacing: 0.05mm;
+    text-align: right;
+    white-space: nowrap;
+    margin-top: 0.5mm;
+    color: #000;
+  }
+  .cl-wo-qr-img {
+    width: 27mm;
+    height: 27mm;
+    display: block;
+    margin: 2.5mm 6mm 0 auto;
+  }
+  .cl-wo-doc-code {
+    width: 27mm;
+    margin: 2.5mm 6mm 0 auto;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 7pt;
+    text-align: center;
+    color: #000;
+  }
+</style>
+{% set wo_no = doc.name %}
+{% set line_name = "CCU" %}
+{% set shift_val = "0" %}
+{% set plan_num = (doc.qty | int) if (doc.qty % 1 == 0) else doc.qty %}
+{% set plan_disp = "{:,}".format(plan_num) %}
+{% set part_no = doc.production_item %}
+{% set part_name = doc.item_name %}
+{% set raw_dt = doc.planned_start_date or doc.creation %}
+{% set start_disp = frappe.utils.formatdate(raw_dt, "dd/MM/yyyy") if raw_dt else "-" %}
+{% set qr_text = cl_wo_qr_text(wo_no, part_no, plan_num, shift_val) %}
+{% set qr_uri = cl_wo_qr_data_uri(qr_text) %}
+<div class="cl-wo-sheet">
+  {% for idx in [1, 2, 3] %}
+  <div class="cl-wo-block">
+    <table class="cl-wo-head-tbl">
+      <tr>
+        <td style="width: 12.5mm;"><img src="__LOGO_SRC__" style="width: 12.5mm; height: 12.5mm; display: block;"></td>
+        <td class="cl-wo-title">Work Order</td>
+      </tr>
+    </table>
+    <table class="cl-wt">
+      <colgroup>
+        <col style="width: 21%;">
+        <col style="width: 12%;">
+        <col style="width: 25%;">
+        <col style="width: 14%;">
+        <col style="width: 28%;">
+      </colgroup>
+      <tr>
+        <td>Work Order No.</td>
+        <td>Line</td>
+        <td class="c">{{ line_name }}</td>
+        <td class="c">Plan</td>
+        <td>OK</td>
+      </tr>
+      <tr>
+        <td>{{ wo_no }}</td>
+        <td>Shift</td>
+        <td class="c">{{ shift_val }}</td>
+        <td class="c">{{ plan_disp }}</td>
+        <td>NG</td>
+      </tr>
+      <tr>
+        <td>Part Number</td>
+        <td colspan="2" class="c">{{ part_no }}</td>
+        <td>Start Date</td>
+        <td rowspan="2" class="tl">TOTAL</td>
+      </tr>
+      <tr>
+        <td>Part Name</td>
+        <td colspan="2" class="c" style="font-size: 7.5pt;">{{ part_name }}</td>
+        <td class="c">{{ start_disp }}</td>
+      </tr>
+    </table>
+    <table class="cl-wo-lower">
+      <tr>
+        <td style="width: 62%;">
+          <table class="cl-wo-sign-tbl">
             <tr>
-              <th style="width: 22pt; text-align: center;">NO</th>
-              <th style="width: 78pt; text-align: left;">ITEM NO</th>
-              <th style="text-align: left;">DESCRIPTION</th>
-              <th style="width: 96pt; text-align: left;">SOURCE WAREHOUSE</th>
-              <th style="width: 48pt; text-align: right;">REQ QTY</th>
-              <th style="width: 48pt; text-align: right;">TRANSFERRED</th>
+              <td class="cl-wo-sign-role">Estimated By</td>
+              <td class="cl-wo-sign-gap"></td>
+              <td class="cl-wo-sign-role">Prepared By</td>
+              <td class="cl-wo-sign-gap"></td>
+              <td class="cl-wo-sign-role">Approved By</td>
             </tr>
-          </thead>
-          <tbody>
-            {% for row in doc.required_items %}
             <tr>
-              <td style="text-align: center;">{{ row.idx }}</td>
-              <td>{{ row.item_code }}</td>
-              <td>{{ row.item_name }}</td>
-              <td>{{ row.source_warehouse or "" }}</td>
-              <td style="text-align: right;">{{ "{:,.3f}".format(row.required_qty or 0) }}</td>
-              <td style="text-align: right;">{{ "{:,.3f}".format(row.transferred_qty or 0) }}</td>
+              <td class="cl-wo-sign-line">Dept:</td>
+              <td></td>
+              <td class="cl-wo-sign-line">Dept:</td>
+              <td></td>
+              <td class="cl-wo-sign-line">Dept:</td>
             </tr>
-            {% endfor %}
-            <tr class="cl-spacer-row"><td colspan="6" style="height: {{ spacer_px }}px;"></td></tr>
-          </tbody>
-        </table>
-        <div class="cl-for-co">For {{ doc.company }}</div>
-        <table class="cl-sign-tbl"><tr><td>PRODUCTION DEPT. HEAD</td><td>FACTORY MANAGER</td></tr></table>
-        </div>"""
-    )
+          </table>
+        </td>
+        <td style="width: 38%; text-align: right;">
+          <div class="cl-wo-qr-code">{{ qr_text }}</div>
+          <img class="cl-wo-qr-img" src="{{ qr_uri }}" alt="QR">
+          <div class="cl-wo-doc-code">F-SYSTEM-25-01</div>
+        </td>
+      </tr>
+    </table>
+  </div>
+  {% if idx < 3 %}
+  <table class="cl-wo-cut-tbl"><tr><td>&nbsp;</td></tr></table>
+  {% endif %}
+  {% endfor %}
+</div>
+"""
+
+
+def build_fg_label_html():
+    return """
+<style>
+  @page { size: A4 portrait; margin: 4mm 4mm; }
+  html, body, .print-format { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 100% !important; max-width: 100% !important; }
+  .cl-fg-page {
+    width: 100%;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+    page-break-after: always;
+  }
+  .cl-fg-page:last-child { page-break-after: auto; }
+  .cl-fg-grid {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 3pt 3pt;
+  }
+  .cl-fg-grid > tbody > tr > td {
+    width: 50%;
+    padding: 0;
+    vertical-align: top;
+    border: none;
+  }
+  .cl-fg-lbl {
+    width: 100%;
+    height: 196pt;
+    border: 1.2pt solid #000;
+    background: #fff;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .cl-fg-hdr {
+    width: 100%;
+    height: 32pt;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border-bottom: 1.2pt solid #000;
+  }
+  .cl-fg-hdr td {
+    padding: 0;
+    vertical-align: middle;
+    border: none;
+  }
+  .cl-fg-hdr-logo {
+    width: 49pt;
+    border-right: 1.2pt solid #000 !important;
+    text-align: center;
+  }
+  .cl-fg-hdr-title {
+    text-align: center;
+    line-height: 1.08;
+    padding: 1pt 2pt !important;
+  }
+  .cl-fg-hdr-main {
+    font-size: 10pt;
+    font-weight: 900;
+    letter-spacing: 0.1pt;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #000;
+  }
+  .cl-fg-hdr-sub {
+    font-size: 7.8pt;
+    font-weight: 700;
+    letter-spacing: 0.2pt;
+    color: #000;
+  }
+  .cl-fg-hdr-right {
+    width: 52pt;
+    border-left: 1pt solid #000 !important;
+    text-align: center;
+    line-height: 1.05;
+  }
+  .cl-fg-docno { font-size: 5pt; font-weight: 700; color: #000; }
+  .cl-fg-boxval { font-size: 12pt; font-weight: 900; color: #000; padding: 1pt 0; }
+  .cl-fg-boxlbl { font-size: 5pt; font-weight: 700; color: #000; }
+  .cl-fg-body {
+    width: 100%;
+    height: 89pt;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .cl-fg-body tr { height: 12.7pt; }
+  .cl-fg-body td {
+    border: none;
+    border-bottom: 0.8pt solid #000;
+    padding: 0 3.5pt;
+    vertical-align: middle;
+    line-height: 1.1;
+    color: #000;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cl-fg-body tr:last-child td { border-bottom: none; }
+  .cl-fg-k {
+    width: 49pt;
+    font-size: 6.8pt;
+    font-weight: 400;
+  }
+  .cl-fg-v {
+    border-left: 1.2pt solid #000 !important;
+    font-weight: 700;
+  }
+  .cl-fg-qa-hdr {
+    width: 68pt;
+    border-left: 1.2pt solid #000 !important;
+    text-align: center;
+    font-size: 6.2pt;
+    font-weight: 700;
+  }
+  .cl-fg-qa-box {
+    width: 68pt;
+    border-left: 1.2pt solid #000 !important;
+    border-bottom: none !important;
+  }
+  .cl-fg-bcode {
+    width: 100%;
+    height: 73pt;
+    border-top: 1.2pt solid #000;
+    text-align: center;
+    padding: 3pt 4pt;
+    box-sizing: border-box;
+  }
+  .cl-fg-bcode img {
+    width: 96%;
+    max-height: 66pt;
+    height: auto;
+    display: inline-block;
+  }
+</style>
+{% set labels = cl_fg_labels_for_doc(doc) %}
+{% for page_labels in labels | batch(8) %}
+<div class="cl-fg-page">
+  <table class="cl-fg-grid">
+    {% for row_pair in page_labels | batch(2) %}
+    <tr>
+      {% for lbl in row_pair %}
+      <td>
+        <div class="cl-fg-lbl">
+          <table class="cl-fg-hdr">
+            <tr>
+              <td class="cl-fg-hdr-logo"><img src="__LOGO_SRC__" style="width: 21pt; height: 21pt; display: inline-block; vertical-align: middle;"></td>
+              <td class="cl-fg-hdr-title">
+                <div class="cl-fg-hdr-main">LABEL FINISHED GOODS</div>
+                <div class="cl-fg-hdr-sub">CHAO LONG INDIA PVT LTD</div>
+              </td>
+              <td class="cl-fg-hdr-right">
+                <div class="cl-fg-docno">F-PROD-28-00</div>
+                <div class="cl-fg-boxval">{{ lbl.box_no }}/{{ lbl.total_boxes }}</div>
+                <div class="cl-fg-boxlbl">Box No.</div>
+              </td>
+            </tr>
+          </table>
+          <table class="cl-fg-body">
+            <tr>
+              <td class="cl-fg-k">Cust. Name</td>
+              <td colspan="2" class="cl-fg-v" style="font-size: 9pt;">{{ lbl.cust_name }}</td>
+            </tr>
+            <tr>
+              <td class="cl-fg-k">Model</td>
+              <td colspan="2" class="cl-fg-v" style="font-size: 8.2pt;">{{ lbl.model }}</td>
+            </tr>
+            <tr>
+              <td class="cl-fg-k">Part Name</td>
+              <td colspan="2" class="cl-fg-v" style="font-size: 7.5pt;">{{ lbl.part_name }}</td>
+            </tr>
+            <tr>
+              <td class="cl-fg-k">Part Number</td>
+              <td colspan="2" class="cl-fg-v" style="font-size: 9pt;">{{ lbl.part_number }}</td>
+            </tr>
+            <tr>
+              <td class="cl-fg-k">Qty</td>
+              <td class="cl-fg-v" style="text-align: center; font-size: 9.5pt;">{{ lbl.qty_pcs }} <span style="font-weight: 400;">Nos</span></td>
+              <td class="cl-fg-qa-hdr">QA JUDGEMENT</td>
+            </tr>
+            <tr>
+              <td class="cl-fg-k">Prod. Date</td>
+              <td class="cl-fg-v" style="text-align: center; font-size: 7.8pt;">{{ lbl.prod_date }}</td>
+              <td rowspan="2" class="cl-fg-qa-box"></td>
+            </tr>
+            <tr>
+              <td class="cl-fg-k">Inspector</td>
+              <td class="cl-fg-v" style="text-align: center; font-size: 7.8pt;">{{ lbl.inspector }}</td>
+            </tr>
+          </table>
+          <div class="cl-fg-bcode">
+            <img src="{{ lbl.barcode_uri }}" alt="{{ lbl.barcode_text }}">
+          </div>
+        </div>
+      </td>
+      {% endfor %}
+      {% if row_pair | length == 1 %}
+      <td></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endfor %}
+"""
 
 
 def install_all():
@@ -455,13 +818,15 @@ def install_all():
         logo_src = "data:image/png;base64," + base64.b64encode(lf.read()).decode("ascii")
 
     specs = [
-        ("Chaolong Sales Order", "Sales Order", "Selling", build_sales_order_html()),
-        ("Chaolong Sales Invoice", "Sales Invoice", "Accounts", build_sales_invoice_html()),
-        ("Chaolong Delivery Note", "Delivery Note", "Stock", build_delivery_note_html()),
-        ("Chaolong Material Request", "Material Request", "Stock", build_material_request_html()),
-        ("Chaolong Work Order", "Work Order", "Manufacturing", build_work_order_html()),
+        ("Chaolong Sales Order", "Sales Order", "Selling", build_sales_order_html(), True, None),
+        ("Chaolong Sales Invoice", "Sales Invoice", "Accounts", build_sales_invoice_html(), True, None),
+        ("Chaolong Delivery Note", "Delivery Note", "Stock", build_delivery_note_html(), True, None),
+        ("Chaolong Material Request", "Material Request", "Stock", build_material_request_html(), True, None),
+        ("Chaolong Work Order", "Work Order", "Manufacturing", build_work_order_html(), True, (5, 5, 10, 10)),
+        ("Chaolong FG Label", "Stock Entry", "Stock", build_fg_label_html(), False, (4, 4, 4, 4)),
+        ("Chaolong Work Order FG Label", "Work Order", "Manufacturing", build_fg_label_html(), False, (4, 4, 4, 4)),
     ]
-    for pf_name, doctype, module, raw_html in specs:
+    for pf_name, doctype, module, raw_html, set_default, margins in specs:
         html = raw_html.replace("__LOGO_SRC__", logo_src)
         pf = frappe.get_doc("Print Format", pf_name) if frappe.db.exists("Print Format", pf_name) else frappe.new_doc("Print Format")
         pf.name = pf_name
@@ -472,18 +837,23 @@ def install_all():
         pf.print_format_type = "Jinja"
         pf.pdf_generator = "wkhtmltopdf"
         pf.page_number = "Hide"
+        if margins:
+            pf.margin_top, pf.margin_bottom, pf.margin_left, pf.margin_right = margins
         pf.html = html
         pf.disabled = 0
         pf.save(ignore_permissions=True)
 
-        frappe.make_property_setter({
-            "doctype": doctype,
-            "property": "default_print_format",
-            "value": pf_name,
-            "property_type": "Data",
-            "doctype_or_field": "DocType",
-        })
-        print("INSTALLED & DEFAULT:", pf_name, "->", doctype)
+        if set_default:
+            frappe.make_property_setter({
+                "doctype": doctype,
+                "property": "default_print_format",
+                "value": pf_name,
+                "property_type": "Data",
+                "doctype_or_field": "DocType",
+            })
+            print("INSTALLED & DEFAULT:", pf_name, "->", doctype)
+        else:
+            print("INSTALLED:", pf_name, "->", doctype)
 
     frappe.db.commit()
 

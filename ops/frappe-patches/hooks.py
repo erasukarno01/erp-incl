@@ -77,3 +77,14 @@ after_migrate = [
     "incl_custom.migration_fixes.fix_all",
     "incl_custom.manufacturing_controls.ensure_custom_fields",
 ]
+
+# Jinja methods untuk Print Format (QR Work Order & Barcode FG Label)
+jinja = {
+    "methods": [
+        "incl_custom.print_helpers.cl_wo_qr_text",
+        "incl_custom.print_helpers.cl_wo_qr_data_uri",
+        "incl_custom.print_helpers.cl_fg_barcode_text",
+        "incl_custom.print_helpers.cl_fg_barcode_data_uri",
+        "incl_custom.print_helpers.cl_fg_labels_for_doc",
+    ],
+}
