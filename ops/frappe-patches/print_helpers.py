@@ -14,6 +14,33 @@ import pyqrcode
 
 LOGO_PATH = "/home/frappe/frappe-bench/sites/frontend/public/files/logo.png"
 
+FG_MODEL_MAP = {
+    "BKJ-H5810-00-00-80": "BKJ-00",
+    "BKJ-H5810-01": "BKJ-00",
+    "78000-BKJ0-001-00": "BKJ-00",
+    "D52-H5810-02-00-80": "D52-02",
+    "D52-H5810-03-00-80": "D52-03",
+    "D52-H5810-04-00-80": "D52-04",
+    "D52-H5810-04": "D52-04",
+    "78000-D520-005-00": "D52-04",
+    "DH7-H5810-00-00-80": "DH7-00",
+    "DH7-H5810-01": "DH7-00",
+    "78700-DH70-002-00": "DH7-00",
+}
+
+
+def _resolve_fg_model_and_name(part_number, item_code, fallback_name):
+    pn = str(part_number or "").strip().upper()
+    ic = str(item_code or "").strip().upper()
+    model = FG_MODEL_MAP.get(pn) or FG_MODEL_MAP.get(ic)
+    if not model:
+        m = re.match(r"^([A-Z0-9]{3})-H5810-([0-9]{2})", pn)
+        if m:
+            model = f"{m.group(1)}-{m.group(2)}"
+    if model or "H5810" in pn or ic in FG_MODEL_MAP:
+        return (model or pn.split("-")[0]), "COMMUNICATION CONTROL UNIT ASSY"
+    return (pn.split("-")[0] if "-" in pn else pn), (fallback_name or ic)
+
 
 def _clean_qr_part_no(part_no):
     s = str(part_no or "").strip()
@@ -184,12 +211,7 @@ def cl_fg_labels_for_doc(doc):
             if c0.ref_code:
                 part_number = c0.ref_code
 
-        # Extract model (e.g. D52-03 or SCCU2 EV)
-        model = part_number.split("-")[0] if "-" in part_number else part_number
-        if item_doc and item_doc.item_name:
-            m = re.search(r"\(([^()]+)\)\s*$", item_doc.item_name)
-            if m:
-                model = m.group(1)
+        model, part_name = _resolve_fg_model_and_name(part_number, r["item_code"], r["item_name"])
 
         total_qty = int(round(float(r["qty"] or 0))) or 1
         box_cap = 50
@@ -205,7 +227,7 @@ def cl_fg_labels_for_doc(doc):
                 {
                     "cust_name": cust_name,
                     "model": model,
-                    "part_name": r["item_name"] or r["item_code"],
+                    "part_name": part_name,
                     "part_number": part_number,
                     "qty_pcs": b_qty,
                     "prod_date": prod_disp,
