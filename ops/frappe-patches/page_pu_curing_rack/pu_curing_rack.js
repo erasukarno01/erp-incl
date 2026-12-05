@@ -252,6 +252,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   $(wrapper).find(".page-head").remove();
   document.title = t("page_title");
 
+  let state = null;
   let activeTab = window.location.hash === "#customize" ? "customize" : "rack";
 
   function getRackSidebarItem() {
@@ -666,7 +667,6 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     <div id="cl-view-customize" style="display:none;"></div>
   </div>`).appendTo(page.main);
 
-  let state = null;
   let activeQrScanner = null;
   const r3d = { rx: -22, ry: -145, zoom: 1.0, auto: false, centerY: 0, boxes: [], raf: null };
 
