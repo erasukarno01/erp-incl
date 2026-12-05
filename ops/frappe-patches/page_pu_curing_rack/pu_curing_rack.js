@@ -1,15 +1,28 @@
 frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   const page = frappe.ui.make_app_page({
     parent: wrapper,
-    title: "Kontrol Curing PU (1 Jig = 42 Unit • Min 12 Jam)",
-    single_column: true,
+    title: "Kontrol Curing PU",
+    single_column: false,
   });
 
   const WO_CACHE_KEY = "cl_pu_rack_active_wo_v1";
 
   page.set_primary_action(__("Scan QR Jig (Kamera)"), () => open_camera_scanner("JIG"));
   page.set_secondary_action(__("Input Manual Jig"), () => open_manual_modal());
-  page.add_inner_button(__("Customize Grid & Layer"), () => open_settings_modal());
+
+  // Sidebar "Customize" button + summary
+  if (page.sidebar) {
+    $(`
+      <div class="cl-side-box" style="padding:10px 8px;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:8px;">Pengaturan Rak</div>
+        <button type="button" class="btn btn-default btn-sm btn-block" id="cl-btn-customize" style="font-weight:700;width:100%;">
+          <i class="fa fa-sliders"></i> Customize
+        </button>
+        <div id="cl-side-cfg-summary" style="margin-top:10px;font-size:11px;color:#475569;line-height:1.6;"></div>
+      </div>
+    `).appendTo(page.sidebar);
+    $("#cl-btn-customize").on("click", () => open_settings_modal());
+  }
 
   const style = `
     <style>
@@ -205,7 +218,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       <div class="rack-dash-right">
         <div class="rack-3d-card">
           <div class="rack-3d-hdr">
-            <span>Visualisasi Rak PU 3D (7 Layer &times; 6 Jig)</span>
+            <span id="cl-r3d-title">Visualisasi Rak PU 3D</span>
             <span style="font-size:10.5px;color:#64748b;">Drag untuk putar • Klik kotak untuk scan</span>
           </div>
           <div class="rack-3d-stage" id="rack3d-stage">
@@ -262,6 +275,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
   function renderWoBanner() {
     const wo = getCachedWo();
+    const qtyPerJig = state ? (state.default_qty_per_jig || 42) : 42;
     if (!wo) {
       $("#cl-wo-banner").html(`
         <div class="cl-wo-banner empty">
@@ -281,7 +295,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
           <div>
             <b>Work Order Aktif (Cache):</b> <span style="font-weight:800;color:#1d4ed8;">${frappe.utils.escape_html(wo.name)}</span>
             &nbsp;&bull;&nbsp; <b>Item:</b> ${frappe.utils.escape_html(wo.production_item || "-")}
-            &nbsp;&bull;&nbsp; <b>Qty/Jig:</b> 42 unit
+            &nbsp;&bull;&nbsp; <b>Qty/Jig:</b> ${qtyPerJig} unit
           </div>
           <div class="cl-wo-actions">
             <button class="btn btn-sm btn-primary" id="cl-btn-scan-wo-cam">Scan Ganti WO (Kamera)</button>
@@ -340,7 +354,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     const stage = document.getElementById("rack3d-stage");
     const world = document.getElementById("rack3d-world");
     if (stage && world) {
-      const refW = 380, refH = 520;
+      const refW = r3d.refW || 380, refH = r3d.refH || 520;
       const scale = Math.min((stage.clientWidth || 380) / refW, (stage.clientHeight || 490) / refH);
       world.style.transform = `scale(${scale * r3d.zoom}) rotateX(${r3d.rx}deg) rotateY(${r3d.ry}deg)`;
     }
@@ -354,9 +368,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     world.innerHTML = "";
     const L = state.layers || 7, rows = state.rows || ["A", "B"], cols = state.cols || 3;
     const R = rows.length, C = cols, perLayer = R * C;
+    const maxJigs = state.max_jigs || (L * perLayer);
     const W = 52, H = 36, D = 52, G = 10, PITCH = 64;
     const rackW = C * W + (C + 1) * G, rackD = R * D + (R + 1) * G;
     r3d.centerY = (L * PITCH) / 2;
+    r3d.refW = Math.max(360, Math.hypot(rackW, rackD) * 1.25);
+    r3d.refH = Math.max(420, (L * PITCH + 20) * 1.12);
 
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       r3dMk(6, L * PITCH + 6, 6, (sx * rackW) / 2, (6 - L * PITCH) / 2, (sz * rackD) / 2, "rack-3d-post");
@@ -373,6 +390,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
           const rowLetter = rows[r];
           const slotCol = c + 1;
           const g = (layerNum - 1) * perLayer + r * C + slotCol;
+          if (g > maxJigs) continue;
           const jig = "JIG-" + String(g).padStart(2, "0");
           const slotKey = `L${layerNum}-${rowLetter}${slotCol}`;
           const info = (state.active_slots || {})[slotKey];
@@ -405,7 +423,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     const tagX = -(rackW / 2 + 52);
     rows.forEach((letter, idx) => {
       const z = -rackD / 2 + G + D / 2 + idx * (D + G);
-      r3dMk(86, 22, 8, tagX, midY, z, "rack-3d-rowtag", letter === "A" ? "Depan" : "Belakang");
+      const lbl = letter === "A" ? "Depan" : (letter === "B" ? "Belakang" : `Baris ${letter}`);
+      r3dMk(86, 22, 8, tagX, midY, z, "rack-3d-rowtag", lbl);
     });
     r3dDraw();
   }
@@ -474,13 +493,19 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     `);
 
     const layers = state.layers || 7, rows = state.rows || ["A", "B"], cols = state.cols || 3, perLayer = rows.length * cols;
+    const maxJigs = state.max_jigs || (layers * perLayer);
+    $("#cl-r3d-title").html(`Visualisasi Rak PU 3D (${layers} Layer &times; ${perLayer} Jig)`);
+    $("#cl-side-cfg-summary").html(
+      `Layer: <b>${layers}</b><br>Grid: <b>${rows.length} Baris &times; ${cols} Kolom</b><br>Max Jigs: <b>${maxJigs}</b><br>Curing: <b>${state.standard_hours} Jam</b><br>Qty/Jig: <b>${state.default_qty_per_jig || 42} Unit</b>`
+    );
+
     let layersHtml = "";
     for (let l = 1; l <= layers; l++) {
       let slotsHtml = "";
       for (let rIdx = 0; rIdx < rows.length; rIdx++) {
         for (let c = 1; c <= cols; c++) {
           const g = (l - 1) * perLayer + rIdx * cols + c;
-          if (g > (state.max_jigs || layers * perLayer)) continue;
+          if (g > maxJigs) continue;
           const jig = "JIG-" + String(g).padStart(2, "0");
           const slotKey = `L${l}-${rows[rIdx]}${c}`;
           const info = (state.active_slots || {})[slotKey];
@@ -555,12 +580,13 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
   function submit_jig_scan(jig_id, qty, override_reason, onSuccess) {
     const cachedWo = getCachedWo();
+    const defQty = state ? (state.default_qty_per_jig || 42) : 42;
     frappe.call({
       method: "incl_custom.manufacturing_controls.scan_pu_rack",
       args: {
         jig_id,
         work_order: cachedWo ? cachedWo.name : "",
-        qty: qty || 42,
+        qty: qty || defQty,
         override_reason: override_reason || "",
       },
       freeze: true,
@@ -614,11 +640,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       return;
     }
     const jigVal = defaultJig || (isOut ? state.next_out_jig : state.next_in_jig);
+    const defQty = state ? (state.default_qty_per_jig || 42) : 42;
     const d = new frappe.ui.Dialog({
       title: isOut ? __("Proses OUT Rak PU Curing") : __("Proses IN / OUT Jig Curing"),
       fields: [
         { fieldname: "jig_id", fieldtype: "Data", label: __("Kode QR Jig (e.g. JIG-01)"), reqd: 1, default: jigVal },
-        { fieldname: "qty", fieldtype: "Int", label: __("Qty Unit CCU per Jig"), default: 42, hidden: isOut ? 1 : 0 },
+        { fieldname: "qty", fieldtype: "Int", label: __("Qty Unit CCU per Jig"), default: defQty, hidden: isOut ? 1 : 0 },
         { fieldname: "override_reason", fieldtype: "Small Text", label: __("Alasan Force Out (Admin Only, min 5 char)"), hidden: state && state.is_admin ? 0 : 1 },
       ],
       primary_action_label: isOut ? __("Proses OUT") : __("Proses Scan"),
@@ -662,6 +689,17 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
         });
       },
     });
+    const recalcMax = () => {
+      const l = parseInt(d.get_value("layers") || 1, 10);
+      const r = parseInt(d.get_value("rows") || 1, 10);
+      const c = parseInt(d.get_value("cols") || 1, 10);
+      if (l > 0 && r > 0 && c > 0) d.set_value("max_jigs", l * r * c);
+    };
+    ["layers", "rows", "cols"].forEach((f) => {
+      if (d.fields_dict[f] && d.fields_dict[f].$input) {
+        d.fields_dict[f].$input.on("change", recalcMax);
+      }
+    });
     d.show();
   }
 
@@ -702,7 +740,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
                 },
               });
             } else {
-              submit_jig_scan(txt, 42, "", () => d.hide());
+              submit_jig_scan(txt, state ? (state.default_qty_per_jig || 42) : 42, "", () => d.hide());
             }
           },
           () => {}
