@@ -3,6 +3,12 @@
 Dokumen ini ditujukan untuk **siapa pun** yang memegang repo ini, termasuk agent AI baru.
 Tidak diasumsikan pengetahuan sesi sebelumnya.
 
+> **Aturan kanonik ada di `docs/AGENT_RULES.md`.** Dokumen itu mengikat semua
+> agent tanpa kecuali: setiap aktivitas wajib **tahan update ERPNext/Frappe**
+> dan **patuh pada dokumentasi resmi** <https://docs.frappe.io/framework> /
+> <https://docs.frappe.io/erpnext>. Bila dokumen ini bertentangan dengan
+> `docs/AGENT_RULES.md`, pakai `docs/AGENT_RULES.md`.
+
 ## 1. Peta sistem (baca dulu)
 
 Ada tiga lapisan yang berbeda umur dan risikonya:
@@ -31,7 +37,10 @@ Jangan pernah menyimpan satu-satunya salinan perbaikan di sana.
 4. **Ambil backup segar** kapan saja:
    - `powershell -ExecutionPolicy Bypass -File C:\erp\frappe_docker\backup-daily.ps1`
    - `powershell -ExecutionPolicy Bypass -File C:\erp\frappe_docker\offsite-backup.ps1`
-5. **Menambah aset UI baru**: taruh di `sites/private/incl_custom_assets/` **dan** daftarkan di `SIDE_TARGETS`/monitor, lalu salin ke `ops/frappe-patches/`.
+5. **Menambah aset UI baru**: taruh di `ops/frappe-patches/` **dan** `incl_custom_patch/`,
+   daftarkan di `ASSET_REGISTRY` (+ `GLOBAL_ASSETS`) di `migration_fixes.py`,
+   dan di `$assetRel` pada `monitor.ps1`. `?v=` dihitung otomatis dari hash —
+   jangan di-bump manual. Lihat `docs/PATCH_ARCHITECTURE.md` §4b.
 6. **Mencari riwayat**: `grep -n -i "<gejala>" CHANGELOG_FIXES.md`, baca hanya entri yang cocok.
 
 ## 3. TIDAK BOLEH

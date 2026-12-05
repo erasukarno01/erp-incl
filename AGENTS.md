@@ -7,12 +7,17 @@ Repo ini adalah **pendamping operasional** site ERPNext live:
 Kode di sini bukan aplikasi utama — aplikasi utama ada di container `frappe_docker-*`.
 
 ## WAJIB dibaca sebelum bekerja
+0. `docs/AGENT_RULES.md` — **aturan kanonik untuk SEMUA agent** (tahan update + patuh docs).
 1. `docs/RULES.md` — apa yang boleh dan tidak boleh dilakukan.
 2. `docs/PATCH_ARCHITECTURE.md` — di mana perubahan "tinggal" dan bagaimana pulih setelah update.
 3. `docs/UPDATE_RUNBOOK.md` — prosedur update & rollback.
 4. `CHANGELOG_FIXES.md` — **cari berdasarkan gejala** (`grep`), jangan baca seluruhnya.
 
 ## Ringkasan aturan keras
+- **WAJIB:** setiap aktivitas tahan terhadap update ERPNext/Frappe **dan** patuh
+  pada dokumentasi resmi <https://docs.frappe.io/framework> /
+  <https://docs.frappe.io/erpnext>. Cek versi terpasang sebelum memakai API.
+  Rincian, prosedur 7 langkah, dan gate "selesai" ada di `docs/AGENT_RULES.md`.
 - **Jangan** jalankan perintah destruktif tanpa izin eksplisit di pesan yang sama:
   `migrate:fresh`, `migrate:reset`, `db:wipe`, `DROP TABLE`, `TRUNCATE`,
   `rm -rf` pada folder data/backup, `git reset --hard`, `git clean -fd`, force-push.
