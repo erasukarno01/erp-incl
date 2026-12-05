@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import sysconfig
@@ -138,15 +139,36 @@ def warn(message):
     print("migration_fixes: WARNING:", message)
 
 
+def status_file():
+    """Backend menulis guard_status.json (dibaca preflight/verify).
+
+    Container lain menulis guard_status-<name>.json agar pip check/WARNING
+    mereka tidak mencemari status produksi di volume bersama (Fix #31).
+    """
+    hostname = socket.gethostname()
+    role_file = os.path.join(os.path.dirname(__file__), ".container_role")
+    try:
+        with open(role_file, encoding="utf-8") as handle:
+            role = handle.read().strip()
+    except OSError:
+        role = ""
+    if role == "backend" or hostname == "frappe_docker-backend-1":
+        return STATUS_FILE
+    label = role or re.sub(r"[^a-z0-9_-]", "-", hostname)
+    base, ext = os.path.splitext(STATUS_FILE)
+    return "%s-%s%s" % (base, label, ext)
+
+
 def save_status():
     """Tulis status patch supaya preflight bisa membacanya dari host."""
+    target = status_file()
     try:
-        os.makedirs(os.path.dirname(STATUS_FILE), exist_ok=True)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
         payload = {
             "checked": frappe.utils.now_datetime().isoformat() if hasattr(frappe.utils, "now_datetime") else str(frappe.utils.now()),
             "issues": ISSUES,
         }
-        with open(STATUS_FILE, "w", encoding="utf-8") as handle:
+        with open(target, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=2)
     except Exception as exc:
         print("migration_fixes: gagal menulis status:", exc)

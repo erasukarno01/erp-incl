@@ -101,6 +101,13 @@ foreach ($container in $containers) {
 # hooks.py: backend adalah sumber setelah ensure_asset_versions() menghitung hash.
 $backend = 'frappe_docker-backend-1'
 $hostHooks = Join-Path $patch 'hooks.py'
+# Penanda peran container: dipakai migration_fixes.status_file() agar WARNING
+# dari scheduler/queue tidak menimpa guard_status.json milik backend.
+foreach ($container in $containers) {
+    $role = ($container -replace '^frappe_docker-','' -replace '-1$','')
+    $marker = "/home/frappe/frappe-bench/apps/incl_custom/incl_custom/.container_role"
+    docker exec -u root $container sh -c "printf '%s' '$role' > $marker && chmod 644 $marker" 2>$null | Out-Null
+}
 docker cp "${backend}:$base/hooks.py" $hostHooks 2>$null | Out-Null
 if (Test-Path -LiteralPath $hostHooks) {
     $wantHooks = HostHash $hostHooks
