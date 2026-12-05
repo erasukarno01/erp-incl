@@ -88,10 +88,14 @@ if ($codeDrift.Count -gt 0) {
 # ── Versi vendor, dependency, marker di SEMUA container (Fix #32) ──────────
 $vendorContainers = $codeContainers
 $vendorDrift = @()
+$expectedFrappe = ''
+$ev = @(docker exec frappe_docker-backend-1 sh -c "grep -m1 __version__ /home/frappe/frappe-bench/apps/frappe/frappe/__init__.py 2>/dev/null" 2>$null)
+if ($ev.Count -gt 0 -and $ev[0] -match '([0-9]+\.[0-9]+\.[0-9]+)') { $expectedFrappe = $Matches[1] }
+if (-not $expectedFrappe) { Bad 'versi Frappe backend tidak bisa dibaca' }
 foreach ($cn in $vendorContainers) {
   $vline = @(docker exec $cn sh -c "grep -m1 __version__ /home/frappe/frappe-bench/apps/frappe/frappe/__init__.py 2>/dev/null" 2>$null)
   $v = if ($vline.Count -gt 0 -and $vline[0] -match "([0-9]+\.[0-9]+\.[0-9]+)") { $Matches[1] } else { '?' }
-  if ($v -ne '16.61.0') { $vendorDrift += "$cn frappe=$v" }
+  if ($v -ne $expectedFrappe) { $vendorDrift += "$cn frappe=$v (backend=$expectedFrappe)" }
 
   $pc = @(docker exec $cn /home/frappe/frappe-bench/env/bin/python -m pip check 2>&1)
   if ((($pc -join ' ') -notmatch 'No broken requirements found')) {
@@ -107,7 +111,7 @@ foreach ($cn in $vendorContainers) {
 if ($vendorDrift.Count -gt 0) {
   foreach ($d in $vendorDrift) { Bad "VENDOR BEDA: $d" }
   Bad "Jalankan: powershell -File C:\erp\frappe_docker\sync-vendor-apps.ps1"
-} else { Ok "vendor v16.61.0 + pip bersih + marker lengkap di $($vendorContainers.Count) container" }
+} else { Ok "vendor v$expectedFrappe + pip bersih + marker lengkap di $($vendorContainers.Count) container" }
 
 if ($fail.Count) { Write-Output "RESULT=FAIL count=$($fail.Count)"; exit 1 }
 Write-Output 'RESULT=PASS'
