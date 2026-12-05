@@ -239,10 +239,42 @@ body .page-container {
 
 #st-top-toolbar .cl-hd-lang {
   width: auto !important;
-  min-width: 58px !important;
+  min-width: 62px !important;
   padding: 0 10px !important;
   gap: 6px;
   font-size: 11px;
+}
+
+#st-top-toolbar #st-lang-btn {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #DCE8FF !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+#st-top-toolbar #st-lang-btn .st-lang-globe {
+  font-size: 13px;
+  line-height: 1;
+}
+
+#st-top-toolbar #st-lang-btn .st-lang-chevron {
+  font-size: 8px;
+  opacity: 0.75;
+}
+
+#st-top-toolbar .cl-hd-lang:hover #st-lang-btn {
+  color: #FFFFFF !important;
 }
 
 #st-top-toolbar .cl-hd-user {

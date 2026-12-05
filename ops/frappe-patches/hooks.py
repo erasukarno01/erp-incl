@@ -11,7 +11,7 @@ required_apps = ["frappe", "erpnext", "solvronix_desk"]
 app_include_css = [
     "/assets/incl_custom/css/cl_sidebar_header.css?v=7",
     "/assets/incl_custom/css/cl_layout.css?v=12",
-    "/assets/incl_custom/css/cl_header.css?v=6",
+    "/assets/incl_custom/css/cl_header.css?v=7",
 ]
 
 # Desk JS overrides. They use public APIs / client-side monkey-patching only --

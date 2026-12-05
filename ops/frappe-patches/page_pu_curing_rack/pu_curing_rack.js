@@ -1,34 +1,235 @@
 frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
+  const I18N = {
+    en: {
+      page_title: "PU Curing Rack",
+      scan_jig_cam: "Scan Jig QR (Camera)",
+      manual_jig: "Manual Jig Input",
+      customize: "Customize",
+      customize_title: "Customize Rack Grid & Layers",
+      wo_cache_lbl: "Active Work Order (Cache):",
+      wo_not_selected: "Not selected",
+      wo_hint: "Scan Work Order QR once — saved automatically in this device's cache.",
+      scan_wo_cam: "Scan WO QR (Camera)",
+      scan_change_wo_cam: "Change WO (Camera)",
+      pick_wo: "Select / Input WO",
+      change_manual: "Change Manual",
+      clear: "Clear",
+      item: "Item",
+      qty_per_jig_lbl: "Qty/Jig",
+      unit: "units",
+      next_in: "Next IN (FIFO)",
+      next_out: "Next OUT (FIFO)",
+      active_jigs: "Active Jigs",
+      ready_out: "Ready OUT",
+      empty: "Empty",
+      idle: "IDLE",
+      next_in_badge: "NEXT IN",
+      layer: "LAYER",
+      rack3d_title: "3D PU Rack View",
+      rack3d_hint: "Drag to rotate • Click box to scan",
+      legend_empty: "Empty",
+      legend_curing: "Curing",
+      legend_ready: "Ready",
+      front: "Front",
+      back: "Back",
+      row_prefix: "Row",
+      view_depan: "Front",
+      view_belakang: "Back",
+      view_kiri: "Left",
+      view_kanan: "Right",
+      view_atas: "Top",
+      view_bawah: "Bottom",
+      logs_title: "PU Curing Rack Activity Log",
+      refresh: "Refresh",
+      no_logs: "No PU Curing rack transactions yet.",
+      col_id: "ID",
+      col_action: "Action",
+      col_jig: "Jig",
+      col_slot: "Slot",
+      col_wo: "Work Order",
+      col_item: "Item",
+      col_qty: "Qty",
+      col_in: "Time IN",
+      col_out: "Time OUT",
+      col_op: "Operator",
+      rem_prefix: "Left",
+      ready_prefix: "READY",
+      pick_wo_title: "Select / Input Active Work Order (Cached)",
+      open_wo: "Open Work Orders",
+      or_scan_wo: "Or Scan / Enter Work Order QR",
+      save_cache: "Save to Cache",
+      enter_wo_msg: "Please select or enter a Work Order.",
+      wo_saved: "Active Work Order saved: {0}",
+      need_wo_first: "Please scan or select a Work Order first (stored in cache).",
+      modal_out_title: "Process OUT — PU Curing Rack",
+      modal_scan_title: "Process IN / OUT — Curing Jig",
+      jig_code_lbl: "Jig QR Code (e.g. JIG-01)",
+      qty_ccu_lbl: "CCU Units per Jig",
+      force_reason_lbl: "Force Out Reason (Admin Only, min 5 chars)",
+      btn_out: "Process OUT",
+      btn_scan: "Process Scan",
+      scan_ok: "{0} succeeded: {1} ({2}) • {3} pcs",
+      admin_only_cfg: "Customize Grid & Layer is restricted to Admin (System Manager).",
+      f_layers: "Total Layers (1-50)",
+      f_rows: "Rows per Layer (1-24, e.g. 2 = A/B)",
+      f_cols: "Columns per Layer (1-12)",
+      f_max_jigs: "Max Active Jigs",
+      f_std_hours: "Standard Curing (Hours)",
+      f_qty_jig: "Units per Jig",
+      save_cfg: "Save Settings",
+      cfg_saved: "Rack grid & layer settings updated.",
+      cam_wo_title: "Scan Work Order QR (Camera)",
+      cam_jig_title: "Scan Jig QR (Camera)",
+      cam_opening: "Opening camera...",
+      cam_point_wo: "Point camera at Work Order QR...",
+      cam_point_jig: "Point camera at Jig QR (JIG-01..N)...",
+      cam_unavail: "Camera unavailable:",
+      cam_load_err: "Failed to load camera scanner:",
+    },
+    id: {
+      page_title: "PU Curing Rack",
+      scan_jig_cam: "Scan QR Jig (Kamera)",
+      manual_jig: "Input Manual Jig",
+      customize: "Customize",
+      customize_title: "Customize Grid & Total Layer Rak PU",
+      wo_cache_lbl: "Work Order Aktif (Cache):",
+      wo_not_selected: "Belum dipilih",
+      wo_hint: "Scan QR Work Order 1 kali saja — tersimpan otomatis di cache perangkat ini.",
+      scan_wo_cam: "Scan QR WO (Kamera)",
+      scan_change_wo_cam: "Scan Ganti WO (Kamera)",
+      pick_wo: "Pilih / Input WO",
+      change_manual: "Ganti Manual",
+      clear: "Clear",
+      item: "Item",
+      qty_per_jig_lbl: "Qty/Jig",
+      unit: "unit",
+      next_in: "Next IN (FIFO)",
+      next_out: "Next OUT (FIFO)",
+      active_jigs: "Jig Aktif di Rak",
+      ready_out: "Siap OUT",
+      empty: "Kosong",
+      idle: "IDLE",
+      next_in_badge: "NEXT IN",
+      layer: "LAYER",
+      rack3d_title: "Visualisasi Rak PU 3D",
+      rack3d_hint: "Drag untuk putar • Klik kotak untuk scan",
+      legend_empty: "Kosong",
+      legend_curing: "Curing",
+      legend_ready: "Ready",
+      front: "Depan",
+      back: "Belakang",
+      row_prefix: "Baris",
+      view_depan: "Depan",
+      view_belakang: "Belakang",
+      view_kiri: "Kiri",
+      view_kanan: "Kanan",
+      view_atas: "Atas",
+      view_bawah: "Bawah",
+      logs_title: "Riwayat Aktivitas Rak PU Curing",
+      refresh: "Refresh",
+      no_logs: "Belum ada transaksi rak PU Curing.",
+      col_id: "ID",
+      col_action: "Aksi",
+      col_jig: "Jig",
+      col_slot: "Slot",
+      col_wo: "Work Order",
+      col_item: "Item",
+      col_qty: "Qty",
+      col_in: "Masuk",
+      col_out: "Keluar",
+      col_op: "Operator",
+      rem_prefix: "Sisa",
+      ready_prefix: "READY",
+      pick_wo_title: "Pilih / Input Work Order Aktif (Cache)",
+      open_wo: "Work Order Terbuka",
+      or_scan_wo: "Atau Scan / Ketik QR Work Order",
+      save_cache: "Simpan ke Cache",
+      enter_wo_msg: "Pilih atau ketik Work Order.",
+      wo_saved: "Work Order aktif disimpan: {0}",
+      need_wo_first: "Silakan Scan / Pilih Work Order terlebih dahulu (disimpan di cache).",
+      modal_out_title: "Proses OUT Rak PU Curing",
+      modal_scan_title: "Proses IN / OUT Jig Curing",
+      jig_code_lbl: "Kode QR Jig (e.g. JIG-01)",
+      qty_ccu_lbl: "Qty Unit CCU per Jig",
+      force_reason_lbl: "Alasan Force Out (Admin Only, min 5 char)",
+      btn_out: "Proses OUT",
+      btn_scan: "Proses Scan",
+      scan_ok: "{0} berhasil: {1} ({2}) • {3} pcs",
+      admin_only_cfg: "Pengaturan Customize hanya untuk Admin (System Manager).",
+      f_layers: "Total Layer (1-50)",
+      f_rows: "Baris per Layer (1-24, e.g. 2 = A/B)",
+      f_cols: "Kolom per Layer (1-12)",
+      f_max_jigs: "Max Jigs Aktif",
+      f_std_hours: "Standar Curing (Jam)",
+      f_qty_jig: "Qty Unit per Jig",
+      save_cfg: "Simpan Pengaturan",
+      cfg_saved: "Pengaturan Grid & Layer berhasil diperbarui.",
+      cam_wo_title: "Scan QR Work Order (Kamera)",
+      cam_jig_title: "Scan QR Jig Curing (Kamera)",
+      cam_opening: "Membuka kamera...",
+      cam_point_wo: "Arahkan kamera ke QR Work Order...",
+      cam_point_jig: "Arahkan kamera ke QR Jig (JIG-01..N)...",
+      cam_unavail: "Kamera tidak tersedia:",
+      cam_load_err: "Gagal memuat scanner kamera:",
+    },
+  };
+
+  function getLang() {
+    const lbl = ($("#st-lang-label").text() || "").trim().toLowerCase();
+    if (lbl.startsWith("id")) return "id";
+    if (lbl.startsWith("en")) return "en";
+    const boot = ((window.frappe && frappe.boot && frappe.boot.lang) || "en").toLowerCase();
+    return boot.startsWith("id") ? "id" : "en";
+  }
+
+  function t(key, args) {
+    const lang = getLang();
+    let str = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    if (Array.isArray(args)) {
+      args.forEach((v, i) => { str = str.replace("{" + i + "}", v); });
+    }
+    return str;
+  }
+
   const page = frappe.ui.make_app_page({
     parent: wrapper,
-    title: "Kontrol Curing PU",
+    title: t("page_title"),
     single_column: true,
   });
 
   const WO_CACHE_KEY = "cl_pu_rack_active_wo_v1";
 
-  page.set_primary_action(__("Scan QR Jig (Kamera)"), () => open_camera_scanner("JIG"));
-  page.set_secondary_action(__("Input Manual Jig"), () => open_manual_modal());
+  function applyToolbarTexts() {
+    page.set_title(t("page_title"));
+    page.set_primary_action(t("scan_jig_cam"), () => open_camera_scanner("JIG"));
+    page.set_secondary_action(t("manual_jig"), () => open_manual_modal());
+  }
+  applyToolbarTexts();
 
   function ensureSidebarCustomizeBtn() {
     const $top = $(".body-sidebar-container .body-sidebar .body-sidebar-top");
     if (!$top.length) return;
     let $item = $("#cl-nav-customize-wrap");
+    const gearSvg = (frappe.utils && frappe.utils.icon)
+      ? frappe.utils.icon("setting-gear", "md")
+      : '<svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>';
     if (!$item.length) {
       $item = $(`
-        <div class="sidebar-item-container" id="cl-nav-customize-wrap" style="margin-top:4px;">
-          <div class="standard-sidebar-item" id="cl-btn-customize" style="cursor:pointer;">
-            <a class="item-anchor" title="Customize Grid &amp; Layer">
-              <span class="sidebar-item-icon"><i class="fa fa-sliders"></i></span>
-              <span class="sidebar-item-label">Customize</span>
+        <div class="sidebar-item-container" id="cl-nav-customize-wrap" item-name="cl-customize" item-public="1">
+          <div class="standard-sidebar-item" id="cl-btn-customize">
+            <a href="#" class="item-anchor" title="${t("customize_title")}">
+              <span class="sidebar-item-icon">${gearSvg}</span>
+              <span class="sidebar-item-label">${t("customize")}</span>
             </a>
           </div>
         </div>
       `).appendTo($top);
-      $item.find("#cl-btn-customize").on("click", (e) => {
+      $item.find("a.item-anchor").on("click", (e) => {
         e.preventDefault();
         open_settings_modal();
       });
+    } else {
+      $item.find(".sidebar-item-label").text(t("customize"));
     }
     const route = (frappe.get_route_str && frappe.get_route_str()) || window.location.pathname;
     $item.toggle(String(route).includes("pu-curing-rack"));
@@ -46,6 +247,22 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       body[data-route*="pu-curing-rack"] .layout-main-section-wrapper {
         max-width: 100% !important;
         width: 100% !important;
+      }
+      #cl-nav-customize-wrap .standard-sidebar-item {
+        border-radius: 8px;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      #cl-nav-customize-wrap .standard-sidebar-item:hover {
+        background: var(--subtle-accent, #f1f5f9);
+      }
+      #cl-nav-customize-wrap .standard-sidebar-item .item-anchor {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        width: 100%;
+        text-decoration: none;
+        color: inherit;
       }
       .cl-keep-wrap {
         --bg: #f1f5f9;
@@ -134,7 +351,6 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       .rack-slot-jig { font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main); }
       .rack-slot-timer { font-size: 10.5px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
 
-      /* ── RACK 3D STAGE (Ported from C:\\app-erp\\keeping) ── */
       .rack-3d-card {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
@@ -233,19 +449,19 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       <div class="rack-dash-right">
         <div class="rack-3d-card">
           <div class="rack-3d-hdr">
-            <span id="cl-r3d-title">Visualisasi Rak PU 3D</span>
-            <span style="font-size:10.5px;color:#64748b;">Drag untuk putar • Klik kotak untuk scan</span>
+            <span id="cl-r3d-title">${t("rack3d_title")}</span>
+            <span id="cl-r3d-hint" style="font-size:10.5px;color:#64748b;">${t("rack3d_hint")}</span>
           </div>
           <div class="rack-3d-stage" id="rack3d-stage">
             <div class="rack-3d-world" id="rack3d-world"></div>
             <div class="rack3d-viewcube" id="rack3d-viewcube">
               <div class="rack3d-vc-cube" id="rack3d-vc-cube">
-                <div class="rack3d-vc-face vc-belakang" data-view="belakang">Belakang</div>
-                <div class="rack3d-vc-face vc-depan" data-view="depan">Depan</div>
-                <div class="rack3d-vc-face vc-kanan" data-view="kanan">Kanan</div>
-                <div class="rack3d-vc-face vc-kiri" data-view="kiri">Kiri</div>
-                <div class="rack3d-vc-face vc-atas" data-view="atas">Atas</div>
-                <div class="rack3d-vc-face vc-bawah" data-view="bawah">Bawah</div>
+                <div class="rack3d-vc-face vc-belakang" data-view="belakang">${t("view_belakang")}</div>
+                <div class="rack3d-vc-face vc-depan" data-view="depan">${t("view_depan")}</div>
+                <div class="rack3d-vc-face vc-kanan" data-view="kanan">${t("view_kanan")}</div>
+                <div class="rack3d-vc-face vc-kiri" data-view="kiri">${t("view_kiri")}</div>
+                <div class="rack3d-vc-face vc-atas" data-view="atas">${t("view_atas")}</div>
+                <div class="rack3d-vc-face vc-bawah" data-view="bawah">${t("view_bawah")}</div>
               </div>
             </div>
             <div class="rack-3d-controls">
@@ -255,19 +471,15 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
               <button type="button" id="r3d-zout">-</button>
               <button type="button" id="r3d-auto">Auto</button>
             </div>
-            <div class="rack-3d-legend">
-              <span><i class="dot" style="background:#cbd5e1"></i>Kosong</span>
-              <span><i class="dot" style="background:#f59e0b"></i>Curing &lt;12j</span>
-              <span><i class="dot" style="background:#059669"></i>Ready &ge;12j</span>
-            </div>
+            <div class="rack-3d-legend" id="cl-r3d-legend"></div>
           </div>
         </div>
       </div>
     </div>
     <div class="cl-log-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h5 style="margin:0;font-weight:700;">Riwayat Aktivitas Rak PU Curing</h5>
-        <button class="btn btn-xs btn-default" id="cl-btn-refresh">Refresh</button>
+        <h5 id="cl-logs-title" style="margin:0;font-weight:700;">${t("logs_title")}</h5>
+        <button class="btn btn-xs btn-default" id="cl-btn-refresh">${t("refresh")}</button>
       </div>
       <div id="cl-rack-logs"></div>
     </div>
@@ -295,12 +507,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       $("#cl-wo-banner").html(`
         <div class="cl-wo-banner empty">
           <div>
-            <b>Work Order Aktif (Cache):</b> <span class="text-danger">Belum dipilih</span>
-            <div class="text-muted" style="font-size:11px;">Scan QR Work Order 1 kali saja — tersimpan otomatis di cache perangkat ini.</div>
+            <b>${t("wo_cache_lbl")}</b> <span class="text-danger">${t("wo_not_selected")}</span>
+            <div class="text-muted" style="font-size:11px;">${t("wo_hint")}</div>
           </div>
           <div class="cl-wo-actions">
-            <button class="btn btn-sm btn-primary" id="cl-btn-scan-wo-cam">Scan QR WO (Kamera)</button>
-            <button class="btn btn-sm btn-default" id="cl-btn-pick-wo">Pilih / Input WO</button>
+            <button class="btn btn-sm btn-primary" id="cl-btn-scan-wo-cam">${t("scan_wo_cam")}</button>
+            <button class="btn btn-sm btn-default" id="cl-btn-pick-wo">${t("pick_wo")}</button>
           </div>
         </div>
       `);
@@ -308,14 +520,14 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       $("#cl-wo-banner").html(`
         <div class="cl-wo-banner">
           <div>
-            <b>Work Order Aktif (Cache):</b> <span style="font-weight:800;color:#1d4ed8;">${frappe.utils.escape_html(wo.name)}</span>
-            &nbsp;&bull;&nbsp; <b>Item:</b> ${frappe.utils.escape_html(wo.production_item || "-")}
-            &nbsp;&bull;&nbsp; <b>Qty/Jig:</b> ${qtyPerJig} unit
+            <b>${t("wo_cache_lbl")}</b> <span style="font-weight:800;color:#1d4ed8;">${frappe.utils.escape_html(wo.name)}</span>
+            &nbsp;&bull;&nbsp; <b>${t("item")}:</b> ${frappe.utils.escape_html(wo.production_item || "-")}
+            &nbsp;&bull;&nbsp; <b>${t("qty_per_jig_lbl")}:</b> ${qtyPerJig} ${t("unit")}
           </div>
           <div class="cl-wo-actions">
-            <button class="btn btn-sm btn-primary" id="cl-btn-scan-wo-cam">Scan Ganti WO (Kamera)</button>
-            <button class="btn btn-sm btn-default" id="cl-btn-pick-wo">Ganti Manual</button>
-            <button class="btn btn-sm btn-default" id="cl-btn-clear-wo">Clear</button>
+            <button class="btn btn-sm btn-primary" id="cl-btn-scan-wo-cam">${t("scan_change_wo_cam")}</button>
+            <button class="btn btn-sm btn-default" id="cl-btn-pick-wo">${t("change_manual")}</button>
+            <button class="btn btn-sm btn-default" id="cl-btn-clear-wo">${t("clear")}</button>
           </div>
         </div>
       `);
@@ -333,13 +545,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     if (diffSec >= reqSec) {
       const overH = Math.floor(diffSec / 3600);
       const overM = Math.floor((diffSec % 3600) / 60);
-      return { ready: true, text: `READY (${overH}j ${overM}m)` };
+      return { ready: true, text: `${t("ready_prefix")} (${overH}h ${overM}m)` };
     }
     const rem = reqSec - diffSec;
-    return { ready: false, text: `Sisa ${Math.floor(rem / 3600)}j ${Math.floor((rem % 3600) / 60)}m` };
+    return { ready: false, text: `${t("rem_prefix")} ${Math.floor(rem / 3600)}h ${Math.floor((rem % 3600) / 60)}m` };
   }
 
-  /* ── 3D RACK RENDERER (Ported from 07-rack3d.js) ── */
   function r3dMk(w, h, d, x, y, z, cls, label) {
     const world = document.getElementById("rack3d-world");
     if (!world) return null;
@@ -354,10 +565,10 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       ["ft", w, d, `rotateX(90deg) translateZ(${h / 2}px)`],
       ["fd", w, d, `rotateX(-90deg) translateZ(${h / 2}px)`],
     ];
-    for (const [n, fw, fh, t] of faces) {
+    for (const [n, fw, fh, tStr] of faces) {
       const f = document.createElement("div");
       f.className = "rack-3d-f rack-3d-" + n;
-      f.style.cssText = `width:${fw}px;height:${fh}px;left:${-fw / 2}px;top:${-fh / 2}px;transform:${t}`;
+      f.style.cssText = `width:${fw}px;height:${fh}px;left:${-fw / 2}px;top:${-fh / 2}px;transform:${tStr}`;
       if (label && (n === "fk" || n === "fb")) f.textContent = label;
       el.appendChild(f);
     }
@@ -438,7 +649,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     const tagX = -(rackW / 2 + 52);
     rows.forEach((letter, idx) => {
       const z = -rackD / 2 + G + D / 2 + idx * (D + G);
-      const lbl = letter === "A" ? "Depan" : (letter === "B" ? "Belakang" : `Baris ${letter}`);
+      const lbl = letter === "A" ? t("front") : (letter === "B" ? t("back") : `${t("row_prefix")} ${letter}`);
       r3dMk(86, 22, 8, tagX, midY, z, "rack-3d-rowtag", lbl);
     });
     r3dDraw();
@@ -495,24 +706,39 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   }
 
   function render() {
+    applyToolbarTexts();
+    ensureSidebarCustomizeBtn();
     renderWoBanner();
+    $("#cl-r3d-hint").text(t("rack3d_hint"));
+    $("#cl-logs-title").text(t("logs_title"));
+    $("#cl-btn-refresh").text(t("refresh"));
+    $(".vc-belakang").text(t("view_belakang"));
+    $(".vc-depan").text(t("view_depan"));
+    $(".vc-kanan").text(t("view_kanan"));
+    $(".vc-kiri").text(t("view_kiri"));
+    $(".vc-atas").text(t("view_atas"));
+    $(".vc-bawah").text(t("view_bawah"));
+
     if (!state) return;
+    $("#cl-r3d-legend").html(`
+      <span><i class="dot" style="background:#cbd5e1"></i>${t("legend_empty")}</span>
+      <span><i class="dot" style="background:#f59e0b"></i>${t("legend_curing")} &lt;${state.standard_hours}h</span>
+      <span><i class="dot" style="background:#059669"></i>${t("legend_ready")} &ge;${state.standard_hours}h</span>
+    `);
+
     const activeEntries = Object.values(state.active_slots || {});
     const readyCount = activeEntries.filter((s) => fmtRemain(s.start_time, state.standard_hours).ready).length;
 
     $("#cl-rack-stats").html(`
-      <div class="rack-stat-card"><div class="stat-label">Next IN (FIFO)</div><div class="stat-value in">${state.next_in_jig}</div></div>
-      <div class="rack-stat-card"><div class="stat-label">Next OUT (FIFO)</div><div class="stat-value out">${state.next_out_jig}</div></div>
-      <div class="rack-stat-card"><div class="stat-label">Jig Aktif di Rak</div><div class="stat-value">${activeEntries.length} / ${state.max_jigs}</div></div>
-      <div class="rack-stat-card"><div class="stat-label">Siap OUT (&ge; ${state.standard_hours}j)</div><div class="stat-value out">${readyCount}</div></div>
+      <div class="rack-stat-card"><div class="stat-label">${t("next_in")}</div><div class="stat-value in">${state.next_in_jig}</div></div>
+      <div class="rack-stat-card"><div class="stat-label">${t("next_out")}</div><div class="stat-value out">${state.next_out_jig}</div></div>
+      <div class="rack-stat-card"><div class="stat-label">${t("active_jigs")}</div><div class="stat-value">${activeEntries.length} / ${state.max_jigs}</div></div>
+      <div class="rack-stat-card"><div class="stat-label">${t("ready_out")} (&ge; ${state.standard_hours}h)</div><div class="stat-value out">${readyCount}</div></div>
     `);
 
     const layers = state.layers || 7, rows = state.rows || ["A", "B"], cols = state.cols || 3, perLayer = rows.length * cols;
     const maxJigs = state.max_jigs || (layers * perLayer);
-    $("#cl-r3d-title").html(`Visualisasi Rak PU 3D (${layers} Layer &times; ${perLayer} Jig)`);
-    $("#cl-side-cfg-summary").html(
-      `Layer: <b>${layers}</b><br>Grid: <b>${rows.length} Baris &times; ${cols} Kolom</b><br>Max Jigs: <b>${maxJigs}</b><br>Curing: <b>${state.standard_hours} Jam</b><br>Qty/Jig: <b>${state.default_qty_per_jig || 42} Unit</b>`
-    );
+    $("#cl-r3d-title").html(`${t("rack3d_title")} (${layers}L &times; ${perLayer} Jig)`);
 
     let layersHtml = "";
     for (let l = 1; l <= layers; l++) {
@@ -526,8 +752,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
           const info = (state.active_slots || {})[slotKey];
 
           let cls = "rack-slot ";
-          let jigText = '<span style="color:#94a3b8;font-weight:500;">Kosong</span>';
-          let timerText = "<span>IDLE</span>";
+          let jigText = `<span style="color:#94a3b8;font-weight:500;">${t("empty")}</span>`;
+          let timerText = `<span>${t("idle")}</span>`;
 
           if (info) {
             const rem = fmtRemain(info.start_time, state.standard_hours);
@@ -539,7 +765,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
             cls += "state-empty";
             if (jig === state.next_in_jig) {
               cls += " next-to-put";
-              timerText = '<span style="color:#0284c7;">NEXT IN</span>';
+              timerText = `<span style="color:#0284c7;">${t("next_in_badge")}</span>`;
             }
           }
           slotsHtml += `
@@ -553,7 +779,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       }
       layersHtml += `
         <div class="rack-layer-card">
-          <div class="rack-layer-hdr"><span>LAYER ${l}</span><span>${rows.join(" / ")} &times; ${cols}</span></div>
+          <div class="rack-layer-hdr"><span>${t("layer")} ${l}</span><span>${rows.join(" / ")} &times; ${cols}</span></div>
           <div class="rack-layer-grid" style="grid-template-columns:repeat(${cols}, 1fr);">${slotsHtml}</div>
         </div>
       `;
@@ -568,7 +794,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
     const logs = state.recent_logs || [];
     if (!logs.length) {
-      $("#cl-rack-logs").html('<div class="text-muted">Belum ada transaksi rak PU Curing.</div>');
+      $("#cl-rack-logs").html(`<div class="text-muted">${t("no_logs")}</div>`);
     } else {
       const trs = logs.map((l) => `
         <tr>
@@ -586,7 +812,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       `).join("");
       $("#cl-rack-logs").html(`
         <table class="table table-bordered table-sm" style="margin:0;font-size:11.5px;">
-          <thead><tr><th>ID</th><th>Aksi</th><th>Jig</th><th>Slot</th><th>Work Order</th><th>Item</th><th class="text-right">Qty</th><th>Masuk</th><th>Keluar</th><th>Operator</th></tr></thead>
+          <thead><tr><th>${t("col_id")}</th><th>${t("col_action")}</th><th>${t("col_jig")}</th><th>${t("col_slot")}</th><th>${t("col_wo")}</th><th>${t("col_item")}</th><th class="text-right">${t("col_qty")}</th><th>${t("col_in")}</th><th>${t("col_out")}</th><th>${t("col_op")}</th></tr></thead>
           <tbody>${trs}</tbody>
         </table>
       `);
@@ -608,7 +834,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       callback(r) {
         if (r.message && r.message.ok) {
           frappe.show_alert({
-            message: __("{0} berhasil: {1} ({2}) • {3} pcs", [r.message.action, r.message.jig, r.message.slot, r.message.qty]),
+            message: t("scan_ok", [r.message.action, r.message.jig, r.message.slot, r.message.qty]),
             indicator: "green",
           });
           state = r.message.state;
@@ -622,22 +848,22 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   function open_wo_picker() {
     const woOptions = (state && state.open_work_orders ? state.open_work_orders : []).map((w) => w.name);
     const d = new frappe.ui.Dialog({
-      title: __("Pilih / Input Work Order Aktif (Simpan di Cache)"),
+      title: t("pick_wo_title"),
       fields: [
-        { fieldname: "wo_select", fieldtype: "Select", label: __("Work Order Terbuka"), options: ["", ...woOptions] },
-        { fieldname: "wo_text", fieldtype: "Data", label: __("Atau Scan / Ketik QR Work Order") },
+        { fieldname: "wo_select", fieldtype: "Select", label: t("open_wo"), options: ["", ...woOptions] },
+        { fieldname: "wo_text", fieldtype: "Data", label: t("or_scan_wo") },
       ],
-      primary_action_label: __("Simpan ke Cache"),
+      primary_action_label: t("save_cache"),
       primary_action(vals) {
         const input = (vals.wo_text || vals.wo_select || "").trim();
-        if (!input) { frappe.msgprint(__("Pilih atau ketik Work Order.")); return; }
+        if (!input) { frappe.msgprint(t("enter_wo_msg")); return; }
         frappe.call({
           method: "incl_custom.manufacturing_controls.resolve_work_order_qr",
           args: { wo_input: input },
           callback(r) {
             if (r.message) {
               setCachedWo(r.message);
-              frappe.show_alert({ message: __("Work Order aktif disimpan: {0}", [r.message.name]), indicator: "blue" });
+              frappe.show_alert({ message: t("wo_saved", [r.message.name]), indicator: "blue" });
               d.hide();
             }
           },
@@ -650,20 +876,20 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   function open_manual_modal(defaultJig, isOut) {
     const cachedWo = getCachedWo();
     if (!isOut && !cachedWo) {
-      frappe.msgprint(__("Silakan Scan / Pilih Work Order terlebih dahulu (disimpan di cache)."));
+      frappe.msgprint(t("need_wo_first"));
       open_wo_picker();
       return;
     }
     const jigVal = defaultJig || (isOut ? state.next_out_jig : state.next_in_jig);
     const defQty = state ? (state.default_qty_per_jig || 42) : 42;
     const d = new frappe.ui.Dialog({
-      title: isOut ? __("Proses OUT Rak PU Curing") : __("Proses IN / OUT Jig Curing"),
+      title: isOut ? t("modal_out_title") : t("modal_scan_title"),
       fields: [
-        { fieldname: "jig_id", fieldtype: "Data", label: __("Kode QR Jig (e.g. JIG-01)"), reqd: 1, default: jigVal },
-        { fieldname: "qty", fieldtype: "Int", label: __("Qty Unit CCU per Jig"), default: defQty, hidden: isOut ? 1 : 0 },
-        { fieldname: "override_reason", fieldtype: "Small Text", label: __("Alasan Force Out (Admin Only, min 5 char)"), hidden: state && state.is_admin ? 0 : 1 },
+        { fieldname: "jig_id", fieldtype: "Data", label: t("jig_code_lbl"), reqd: 1, default: jigVal },
+        { fieldname: "qty", fieldtype: "Int", label: t("qty_ccu_lbl"), default: defQty, hidden: isOut ? 1 : 0 },
+        { fieldname: "override_reason", fieldtype: "Small Text", label: t("force_reason_lbl"), hidden: state && state.is_admin ? 0 : 1 },
       ],
-      primary_action_label: isOut ? __("Proses OUT") : __("Proses Scan"),
+      primary_action_label: isOut ? t("btn_out") : t("btn_scan"),
       primary_action(vals) {
         submit_jig_scan(vals.jig_id, vals.qty, vals.override_reason, () => d.hide());
       },
@@ -674,20 +900,20 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   function open_settings_modal() {
     if (!state) return;
     if (!state.is_admin) {
-      frappe.msgprint(__("Pengaturan Customize Grid & Layer hanya untuk Admin (System Manager)."));
+      frappe.msgprint(t("admin_only_cfg"));
       return;
     }
     const d = new frappe.ui.Dialog({
-      title: __("Customize Grid & Total Layer Rak PU"),
+      title: t("customize_title"),
       fields: [
-        { fieldname: "layers", fieldtype: "Int", label: __("Total Layer (1-50)"), reqd: 1, default: state.layers || 7 },
-        { fieldname: "rows", fieldtype: "Int", label: __("Baris per Layer (1-24, e.g. 2 = A/B)"), reqd: 1, default: state.rows_n || 2 },
-        { fieldname: "cols", fieldtype: "Int", label: __("Kolom per Layer (1-12)"), reqd: 1, default: state.cols || 3 },
-        { fieldname: "max_jigs", fieldtype: "Int", label: __("Max Jigs Aktif"), reqd: 1, default: state.max_jigs || 42 },
-        { fieldname: "standard_hours", fieldtype: "Float", label: __("Standar Curing (Jam)"), reqd: 1, default: state.standard_hours || 12 },
-        { fieldname: "qty_per_jig", fieldtype: "Int", label: __("Qty Unit per Jig"), reqd: 1, default: state.default_qty_per_jig || 42 },
+        { fieldname: "layers", fieldtype: "Int", label: t("f_layers"), reqd: 1, default: state.layers || 7 },
+        { fieldname: "rows", fieldtype: "Int", label: t("f_rows"), reqd: 1, default: state.rows_n || 2 },
+        { fieldname: "cols", fieldtype: "Int", label: t("f_cols"), reqd: 1, default: state.cols || 3 },
+        { fieldname: "max_jigs", fieldtype: "Int", label: t("f_max_jigs"), reqd: 1, default: state.max_jigs || 42 },
+        { fieldname: "standard_hours", fieldtype: "Float", label: t("f_std_hours"), reqd: 1, default: state.standard_hours || 12 },
+        { fieldname: "qty_per_jig", fieldtype: "Int", label: t("f_qty_jig"), reqd: 1, default: state.default_qty_per_jig || 42 },
       ],
-      primary_action_label: __("Simpan Pengaturan"),
+      primary_action_label: t("save_cfg"),
       primary_action(vals) {
         frappe.call({
           method: "incl_custom.manufacturing_controls.update_pu_rack_settings",
@@ -697,7 +923,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
             if (r.message) {
               state = r.message;
               render();
-              frappe.show_alert({ message: __("Pengaturan Grid & Layer berhasil diperbarui."), indicator: "green" });
+              frappe.show_alert({ message: t("cfg_saved"), indicator: "green" });
               d.hide();
             }
           },
@@ -727,8 +953,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
   function open_camera_scanner(mode) {
     const d = new frappe.ui.Dialog({
-      title: mode === "WO" ? __("Scan QR Work Order (Kamera)") : __("Scan QR Jig Curing (Kamera)"),
-      fields: [{ fieldname: "cam_html", fieldtype: "HTML", options: '<div id="cl-qr-reader"></div><div id="cl-qr-status" class="text-center text-muted" style="margin-top:8px;font-size:12px;">Membuka kamera...</div>' }],
+      title: mode === "WO" ? t("cam_wo_title") : t("cam_jig_title"),
+      fields: [{ fieldname: "cam_html", fieldtype: "HTML", options: `<div id="cl-qr-reader"></div><div id="cl-qr-status" class="text-center text-muted" style="margin-top:8px;font-size:12px;">${t("cam_opening")}</div>` }],
       onhide() { stop_camera(); },
     });
     d.show();
@@ -749,7 +975,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
                 callback(r) {
                   if (r.message) {
                     setCachedWo(r.message);
-                    frappe.show_alert({ message: __("Work Order aktif: {0}", [r.message.name]), indicator: "blue" });
+                    frappe.show_alert({ message: t("wo_saved", [r.message.name]), indicator: "blue" });
                     d.hide();
                   }
                 },
@@ -760,12 +986,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
           },
           () => {}
         ).then(() => {
-          $("#cl-qr-status").text(mode === "WO" ? "Arahkan kamera ke QR Work Order..." : "Arahkan kamera ke QR Jig (JIG-01..42)...");
+          $("#cl-qr-status").text(mode === "WO" ? t("cam_point_wo") : t("cam_point_jig"));
         }).catch((err) => {
-          $("#cl-qr-status").html(`<span class="text-danger">Kamera tidak tersedia: ${frappe.utils.escape_html(String(err))}</span>`);
+          $("#cl-qr-status").html(`<span class="text-danger">${t("cam_unavail")} ${frappe.utils.escape_html(String(err))}</span>`);
         });
       } catch (e) {
-        $("#cl-qr-status").html(`<span class="text-danger">Gagal memuat scanner kamera: ${frappe.utils.escape_html(String(e))}</span>`);
+        $("#cl-qr-status").html(`<span class="text-danger">${t("cam_load_err")} ${frappe.utils.escape_html(String(e))}</span>`);
       }
     });
   }
@@ -780,6 +1006,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
         }
       },
     });
+  }
+
+  // Watch #st-lang-label changes so UI obeys #st-lang-wrapper immediately
+  const langEl = document.getElementById("st-lang-label");
+  if (langEl && window.MutationObserver) {
+    new MutationObserver(() => render()).observe(langEl, { childList: true, characterData: true, subtree: true });
   }
 
   init3dInteractions();
