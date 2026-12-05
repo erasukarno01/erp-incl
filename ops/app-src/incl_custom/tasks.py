@@ -140,6 +140,45 @@ def daily_integrity_check():
 		_release_lock(lock)
 
 
+def cleanup_error_logs(retention_days=30):
+	"""Rotasi Error Log: hapus entri berusia > retention_days hari.
+
+	Idempoten dan hanya menyentuh log diagnostik, bukan data bisnis.
+	Dijalankan harian lewat scheduler_events (hooks.py).
+	"""
+	started = time.perf_counter()
+	lock = _acquire_lock("cleanup_error_logs")
+	if not lock:
+		return {"skipped": "sedang berjalan"}
+
+	try:
+		retention_days = int(retention_days)
+		cutoff = add_days(nowdate(), -retention_days)
+		deleted = 0
+		while True:
+			names = frappe.get_all(
+				"Error Log",
+				filters={"creation": ["<", cutoff]},
+				pluck="name",
+				limit=500,
+			)
+			if not names:
+				break
+			for name in names:
+				frappe.delete_doc("Error Log", name, force=True, ignore_permissions=True)
+				deleted += 1
+			frappe.db.commit()
+
+		summary = {"deleted": deleted, "retention_days": retention_days, "cutoff": str(cutoff)}
+		duration = _log_job("cleanup_error_logs", "Success", summary, started)
+		return {**summary, "duration": duration}
+	except Exception:
+		frappe.log_error(title="INCL cleanup_error_logs gagal", message=frappe.get_traceback())
+		raise
+	finally:
+		_release_lock(lock)
+
+
 def capture_slow_queries():
 	"""Catat query lambat ke DocType 'INCL Slow Query'."""
 	started = time.perf_counter()

@@ -44,10 +44,12 @@ app_include_js = [
 #   daily_integrity_check  -- cek Error Log, scheduled job stopped, custom field yatim,
 #                             query lambat; tulis ringkasan ke "INCL Job Log".
 #   capture_slow_queries   -- rekam query lambat ke "INCL Slow Query".
+#   cleanup_error_logs     -- rotasi Error Log >30 hari (harian, idempoten).
 #   hourly_link_count_refresh -- refresh hitungan link (aman, idempoten).
 scheduler_events = {
     "daily": [
         "incl_custom.tasks.daily_integrity_check",
+        "incl_custom.tasks.cleanup_error_logs",
     ],
     "hourly": [
         "incl_custom.tasks.capture_slow_queries",
