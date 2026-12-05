@@ -199,12 +199,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
   const WO_CACHE_KEY = "cl_pu_rack_active_wo_v1";
 
-  function applyToolbarTexts() {
-    page.set_title(t("page_title"));
-    page.set_primary_action(t("scan_jig_cam"), () => open_camera_scanner("JIG"));
-    page.set_secondary_action(t("manual_jig"), () => open_manual_modal());
-  }
-  applyToolbarTexts();
+  $(wrapper).find(".page-head").remove();
+  document.title = t("page_title");
 
   function ensureSidebarCustomizeBtn() {
     const $top = $(".body-sidebar-container .body-sidebar .body-sidebar-top");
@@ -246,6 +242,9 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
   const style = `
     <style>
+      #page-pu-curing-rack > .page-head {
+        display: none !important;
+      }
       body[data-route*="pu-curing-rack"] .container,
       body[data-route*="pu-curing-rack"] .page-container .container,
       body[data-route*="pu-curing-rack"] .layout-main-section-wrapper {
@@ -694,7 +693,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   }
 
   function render() {
-    applyToolbarTexts();
+    $(wrapper).find(".page-head").remove();
+    document.title = t("page_title");
     ensureSidebarCustomizeBtn();
     renderWoBanner();
     $("#cl-r3d-hint").text(t("rack3d_hint"));
