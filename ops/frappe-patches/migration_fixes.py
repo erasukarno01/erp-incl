@@ -384,7 +384,7 @@ INCL_ASSETS = os.path.join(SITES_PRIVATE, "incl_custom_assets")
 INCL_HOOKS = os.path.join(BENCH_APPS, "incl_custom/incl_custom/hooks.py")
 ASSET_NAMES = (
     "cl_sidebar_header.js", "cl_sidebar_header.css", "cl_charts.js",
-    "cl_header.js", "cl_header.css",
+    "cl_header.js", "cl_header.css", "cl_smart_home.js",
 )
 
 
