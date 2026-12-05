@@ -462,18 +462,6 @@ def ensure_ui_assets():
                 warn("aset %s/%s hilang di public/ dan volume (tidak bisa dipulihkan)" % (sub, name))
                 continue
 
-            # Bentuk salah: berkas CSS/JS tertukar subfolder (pernah terjadi).
-            for other_sub, other_names in ASSET_REGISTRY.items():
-                if other_sub == sub or name not in other_names:
-                    continue
-                wrong = os.path.join(PUBLIC, other_sub, name)
-                if os.path.isfile(wrong):
-                    try:
-                        os.remove(wrong)
-                        print("migration_fixes: hapus aset salah subfolder", wrong)
-                    except OSError as exc:
-                        warn("aset salah subfolder %s tidak bisa dihapus: %s" % (wrong, exc))
-
             # Arah pemulihan: public/ dulu (sumber kebenaran), volume hanya cadangan.
             try:
                 if not target_ok:
@@ -489,6 +477,32 @@ def ensure_ui_assets():
                         shutil.copyfile(target, backup)
             except Exception as exc:
                 warn("aset %s/%s gagal diselaraskan: %s" % (sub, name, str(exc)[:100]))
+
+
+def remove_misfiled_assets():
+    """Hapus aset yang berada di subfolder salah (mis. CSS di public/js).
+
+    Logika lama membandingkan nama yang sama di registry lain sehingga tidak pernah
+    menyala. Sekarang: setiap berkas di public/<sub>/ yang nama kanoniknya milik
+    <sub> lain -> dipindahkan/dihapus. Aman karena berkas kanonik tetap ada.
+    """
+    for sub, names in ASSET_REGISTRY.items():
+        directory = os.path.join(PUBLIC, sub)
+        if not os.path.isdir(directory):
+            continue
+        home = {name: owner for owner, items in ASSET_REGISTRY.items() for name in items}
+        for entry in os.listdir(directory):
+            owner = home.get(entry)
+            if not owner or owner == sub:
+                continue
+            wrong = os.path.join(directory, entry)
+            if not os.path.isfile(wrong):
+                continue
+            try:
+                os.remove(wrong)
+                print("migration_fixes: hapus aset salah subfolder", wrong)
+            except OSError as exc:
+                warn("aset salah subfolder %s tidak bisa dihapus: %s" % (wrong, exc))
 
 
 def ensure_asset_versions():
@@ -584,6 +598,7 @@ def fix_all():
     ensure_python_deps()
     ensure_gst_job()
     ensure_ui_assets()
+    remove_misfiled_assets()
     ensure_asset_versions()
     patch_flow_launcher()
     from incl_custom.login_customizations import patch_login_js

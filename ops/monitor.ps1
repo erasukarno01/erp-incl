@@ -98,11 +98,15 @@ try {
         $feSynced++
     }
     if ($feSynced -gt 0) { docker exec frappe_docker-frontend-1 nginx -s reload 2>&1 | Out-Null }
+    # Buang aset yang salah subfolder di frontend (mis. CSS di public/js).
+    foreach ($misfiled in @('js/cl_sidebar_header.css')) {
+        docker exec -u root frappe_docker-frontend-1 sh -c "rm -f $feBase/$misfiled" 2>&1 | Out-Null
+    }
     Remove-Item -LiteralPath $tmpAsset -Recurse -Force -ErrorAction SilentlyContinue
     # Jalankan patch idempoten di dalam site Frappe (sama seperti after_migrate).
     # Urutan penting: aset diselaraskan LEBIH DULU, lalu versi ?v=<hash> di hooks.py
     # dihitung ulang - supaya hooks.py yang baru dipulihkan tidak tertinggal "v=HASH".
-    $apply = 'import frappe,sys; sys.path.insert(0,''/home/frappe/frappe-bench/apps''); frappe.init(site=''frontend'', sites_path=''.''); frappe.connect(); from incl_custom.login_customizations import apply_all; from incl_custom import migration_fixes as m; apply_all(); m.ISSUES.clear(); m.ensure_ui_assets(); m.ensure_asset_versions(); m.check_asset_drift(); print(''guard_issues=%s'' % m.ISSUES)'
+    $apply = 'import frappe,sys; sys.path.insert(0,''/home/frappe/frappe-bench/apps''); frappe.init(site=''frontend'', sites_path=''.''); frappe.connect(); from incl_custom.login_customizations import apply_all; from incl_custom import migration_fixes as m; apply_all(); m.ISSUES.clear(); m.ensure_ui_assets(); m.ensure_asset_versions(); m.ensure_gst_job(); m.check_asset_drift(); print(''guard_issues=%s'' % m.ISSUES)'
     docker exec -w /home/frappe/frappe-bench/sites frappe_docker-backend-1 /home/frappe/frappe-bench/env/bin/python -c $apply 2>&1 |
         Where-Object { $_ -match 'login_customizations|migration_fixes|guard_issues|Error|Permission' } |
         ForEach-Object { Write-Log "  apply: $_" }

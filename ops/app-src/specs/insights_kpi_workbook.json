@@ -1,0 +1,1161 @@
+{
+ "version": "1.0",
+ "type": "Workbook",
+ "name": "incl-kpi-produksi-inventory",
+ "doc": {
+  "name": "incl-kpi-produksi-inventory",
+  "title": "KPI Produksi & Inventory INCL"
+ },
+ "dependencies": {
+  "folders": [],
+  "queries": {
+   "incl-kpi-wo": {
+    "name": "incl-kpi-wo",
+    "title": "Work Order",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 0,
+    "use_live_connection": 1,
+    "is_script_query": 0,
+    "is_builder_query": 1,
+    "is_native_query": 0,
+    "operations": [
+     {
+      "type": "source",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabWork Order"
+      }
+     },
+     {
+      "type": "select",
+      "column_names": [
+       "name",
+       "company",
+       "status",
+       "production_item",
+       "produced_qty",
+       "qty",
+       "planned_start_date",
+       "actual_start_date",
+       "actual_end_date"
+      ]
+     }
+    ]
+   },
+   "incl-kpi-job-card": {
+    "name": "incl-kpi-job-card",
+    "title": "Job Card",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 1,
+    "use_live_connection": 1,
+    "is_script_query": 0,
+    "is_builder_query": 1,
+    "is_native_query": 0,
+    "operations": [
+     {
+      "type": "source",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabJob Card"
+      }
+     },
+     {
+      "type": "select",
+      "column_names": [
+       "name",
+       "company",
+       "status",
+       "workstation",
+       "production_item",
+       "manufactured_qty",
+       "for_quantity",
+       "posting_date",
+       "actual_start_date",
+       "actual_end_date"
+      ]
+     }
+    ]
+   },
+   "incl-kpi-bin": {
+    "name": "incl-kpi-bin",
+    "title": "Stock Balances",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 2,
+    "use_live_connection": 1,
+    "is_script_query": 0,
+    "is_builder_query": 1,
+    "is_native_query": 0,
+    "operations": [
+     {
+      "type": "source",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabBin"
+      }
+     },
+     {
+      "type": "join",
+      "join_type": "left",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabItem"
+      },
+      "join_condition": {
+       "left_column": {
+        "type": "column",
+        "column_name": "item_code"
+       },
+       "right_column": {
+        "type": "column",
+        "column_name": "item_code"
+       }
+      },
+      "select_columns": [
+       {
+        "type": "column",
+        "column_name": "item_name"
+       },
+       {
+        "type": "column",
+        "column_name": "item_group"
+       }
+      ]
+     },
+     {
+      "type": "join",
+      "join_type": "left",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabCompany"
+      },
+      "join_condition": {
+       "left_column": {
+        "type": "column",
+        "column_name": "company"
+       },
+       "right_column": {
+        "type": "column",
+        "column_name": "name"
+       }
+      },
+      "select_columns": [
+       {
+        "type": "column",
+        "column_name": "default_currency"
+       }
+      ]
+     },
+     {
+      "type": "select",
+      "column_names": [
+       "item_code",
+       "item_name",
+       "item_group",
+       "warehouse",
+       "company",
+       "actual_qty",
+       "stock_value",
+       "default_currency"
+      ]
+     }
+    ]
+   },
+   "incl-kpi-sle": {
+    "name": "incl-kpi-sle",
+    "title": "Stock Ledger Entry",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 3,
+    "use_live_connection": 1,
+    "is_script_query": 0,
+    "is_builder_query": 1,
+    "is_native_query": 0,
+    "operations": [
+     {
+      "type": "source",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabStock Ledger Entry"
+      }
+     },
+     {
+      "type": "select",
+      "column_names": [
+       "name",
+       "company",
+       "item_code",
+       "warehouse",
+       "posting_date",
+       "actual_qty",
+       "stock_value",
+       "voucher_type",
+       "is_cancelled"
+      ]
+     }
+    ]
+   },
+   "incl-kpi-last-movement": {
+    "name": "incl-kpi-last-movement",
+    "title": "Gerakan Terakhir per Item",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 4,
+    "use_live_connection": 1,
+    "is_script_query": 0,
+    "is_builder_query": 1,
+    "is_native_query": 0,
+    "operations": [
+     {
+      "type": "source",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabStock Ledger Entry"
+      }
+     },
+     {
+      "type": "filter_group",
+      "logical_operator": "And",
+      "filters": [
+       {
+        "column": {
+         "type": "column",
+         "column_name": "is_cancelled"
+        },
+        "operator": "=",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "type": "summarize",
+      "measures": [
+       {
+        "measure_name": "last_movement_date",
+        "column_name": "posting_date",
+        "data_type": "Date",
+        "aggregation": "max"
+       }
+      ],
+      "dimensions": [
+       {
+        "dimension_name": "item_code",
+        "column_name": "item_code",
+        "data_type": "String"
+       }
+      ]
+     }
+    ]
+   },
+   "incl-kpi-ageing": {
+    "name": "incl-kpi-ageing",
+    "title": "Umur Stok (Ageing)",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 5,
+    "use_live_connection": 1,
+    "is_script_query": 0,
+    "is_builder_query": 1,
+    "is_native_query": 0,
+    "operations": [
+     {
+      "type": "source",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabBin"
+      }
+     },
+     {
+      "type": "join",
+      "join_type": "left",
+      "table": {
+       "type": "table",
+       "data_source": "Site DB",
+       "table_name": "tabCompany"
+      },
+      "join_condition": {
+       "left_column": {
+        "type": "column",
+        "column_name": "company"
+       },
+       "right_column": {
+        "type": "column",
+        "column_name": "name"
+       }
+      },
+      "select_columns": [
+       {
+        "type": "column",
+        "column_name": "default_currency"
+       }
+      ]
+     },
+     {
+      "type": "join",
+      "join_type": "left",
+      "table": {
+       "type": "query",
+       "workbook": "incl-kpi-produksi-inventory",
+       "query_name": "incl-kpi-last-movement"
+      },
+      "join_condition": {
+       "left_column": {
+        "type": "column",
+        "column_name": "item_code"
+       },
+       "right_column": {
+        "type": "column",
+        "column_name": "item_code"
+       }
+      },
+      "select_columns": [
+       {
+        "type": "column",
+        "column_name": "last_movement_date"
+       }
+      ]
+     },
+     {
+      "type": "mutate",
+      "new_name": "days_since_movement",
+      "data_type": "Integer",
+      "expression": {
+       "type": "expression",
+       "expression": "cases((last_movement_date.isnull(), 9999), else_=date_diff(today(), last_movement_date, \"day\"))"
+      }
+     },
+     {
+      "type": "mutate",
+      "new_name": "ageing_bucket",
+      "data_type": "String",
+      "expression": {
+       "type": "expression",
+       "expression": "cases((days_since_movement <= 30, \"1. 0-30 hari\"), (days_since_movement <= 90, \"2. 31-90 hari\"), (days_since_movement <= 180, \"3. 91-180 hari\"), else_=\"4. 180+ hari\")"
+      }
+     },
+     {
+      "type": "select",
+      "column_names": [
+       "item_code",
+       "warehouse",
+       "company",
+       "actual_qty",
+       "stock_value",
+       "last_movement_date",
+       "days_since_movement",
+       "ageing_bucket",
+       "default_currency"
+      ]
+     }
+    ]
+   }
+  },
+  "charts": {
+   "incl-chart-output-terproduksi": {
+    "name": "incl-chart-output-terproduksi",
+    "title": "Output Terproduksi",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 0,
+    "query": "incl-kpi-wo",
+    "chart_type": "Number",
+    "config": {
+     "number_columns": [
+      {
+       "measure_name": "Output Terproduksi",
+       "column_name": "produced_qty",
+       "data_type": "Decimal",
+       "aggregation": "sum"
+      }
+     ],
+     "number_column_options": [
+      {}
+     ],
+     "comparison": false,
+     "sparkline": false,
+     "shorten_numbers": true,
+     "decimal": 2,
+     "order_by": []
+    }
+   },
+   "incl-chart-output-per-hari": {
+    "name": "incl-chart-output-per-hari",
+    "title": "Output per Hari",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 1,
+    "query": "incl-kpi-wo",
+    "chart_type": "Line",
+    "config": {
+     "x_axis": {
+      "dimension": {
+       "dimension_name": "Tanggal Selesai",
+       "column_name": "actual_end_date",
+       "data_type": "Date",
+       "granularity": "day"
+      }
+     },
+     "y_axis": {
+      "series": [
+       {
+        "measure": {
+         "measure_name": "Output",
+         "column_name": "produced_qty",
+         "data_type": "Decimal",
+         "aggregation": "sum"
+        }
+       }
+      ]
+     },
+     "order_by": [
+      {
+       "column": {
+        "type": "column",
+        "column_name": "actual_end_date"
+       },
+       "direction": "asc"
+      }
+     ],
+     "limit": 100,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-wo-per-status": {
+    "name": "incl-chart-wo-per-status",
+    "title": "Work Order per Status",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 2,
+    "query": "incl-kpi-wo",
+    "chart_type": "Bar",
+    "config": {
+     "x_axis": {
+      "dimension": {
+       "dimension_name": "Status",
+       "column_name": "status",
+       "data_type": "String"
+      }
+     },
+     "y_axis": {
+      "series": [
+       {
+        "measure": {
+         "measure_name": "Jumlah Work Order",
+         "column_name": "count",
+         "data_type": "Integer",
+         "aggregation": "count"
+        }
+       }
+      ]
+     },
+     "order_by": [],
+     "limit": 100,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-output-per-workstation": {
+    "name": "incl-chart-output-per-workstation",
+    "title": "Output per Workstation",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 3,
+    "query": "incl-kpi-job-card",
+    "chart_type": "Bar",
+    "config": {
+     "x_axis": {
+      "dimension": {
+       "dimension_name": "Workstation",
+       "column_name": "workstation",
+       "data_type": "String"
+      }
+     },
+     "y_axis": {
+      "series": [
+       {
+        "measure": {
+         "measure_name": "Output",
+         "column_name": "manufactured_qty",
+         "data_type": "Decimal",
+         "aggregation": "sum"
+        }
+       }
+      ]
+     },
+     "order_by": [],
+     "limit": 100,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-jc-per-status": {
+    "name": "incl-chart-jc-per-status",
+    "title": "Job Card per Status",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 4,
+    "query": "incl-kpi-job-card",
+    "chart_type": "Donut",
+    "config": {
+     "label_column": {
+      "dimension_name": "Status",
+      "column_name": "status",
+      "data_type": "String"
+     },
+     "value_column": {
+      "measure_name": "Jumlah Job Card",
+      "column_name": "count",
+      "data_type": "Integer",
+      "aggregation": "count"
+     },
+     "legend_position": "bottom",
+     "order_by": [],
+     "limit": 100,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-wo-terakhir": {
+    "name": "incl-chart-wo-terakhir",
+    "title": "Work Order Terakhir",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 5,
+    "query": "incl-kpi-wo",
+    "chart_type": "Table",
+    "config": {
+     "rows": [
+      {
+       "dimension_name": "Item Produksi",
+       "column_name": "production_item",
+       "data_type": "String"
+      },
+      {
+       "dimension_name": "Status",
+       "column_name": "status",
+       "data_type": "String"
+      },
+      {
+       "dimension_name": "Selesai",
+       "column_name": "actual_end_date",
+       "data_type": "Date"
+      }
+     ],
+     "columns": [],
+     "values": [
+      {
+       "measure_name": "Output",
+       "column_name": "produced_qty",
+       "data_type": "Decimal",
+       "aggregation": "sum"
+      }
+     ],
+     "order_by": [
+      {
+       "column": {
+        "type": "column",
+        "column_name": "actual_end_date"
+       },
+       "direction": "desc"
+      }
+     ],
+     "limit": 20,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-nilai-stok": {
+    "name": "incl-chart-nilai-stok",
+    "title": "Nilai Stok",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 6,
+    "query": "incl-kpi-bin",
+    "chart_type": "Number",
+    "config": {
+     "number_columns": [
+      {
+       "measure_name": "Nilai Stok",
+       "column_name": "stock_value",
+       "data_type": "Decimal",
+       "aggregation": "sum",
+       "format": "currency",
+       "currency_column": "default_currency"
+      }
+     ],
+     "number_column_options": [
+      {}
+     ],
+     "comparison": false,
+     "sparkline": false,
+     "shorten_numbers": true,
+     "decimal": 2,
+     "order_by": []
+    }
+   },
+   "incl-chart-stok-per-warehouse": {
+    "name": "incl-chart-stok-per-warehouse",
+    "title": "Nilai Stok per Warehouse",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 7,
+    "query": "incl-kpi-bin",
+    "chart_type": "Bar",
+    "config": {
+     "x_axis": {
+      "dimension": {
+       "dimension_name": "Warehouse",
+       "column_name": "warehouse",
+       "data_type": "String"
+      }
+     },
+     "y_axis": {
+      "series": [
+       {
+        "measure": {
+         "measure_name": "Nilai Stok",
+         "column_name": "stock_value",
+         "data_type": "Decimal",
+         "aggregation": "sum"
+        }
+       }
+      ]
+     },
+     "order_by": [
+      {
+       "column": {
+        "type": "column",
+        "column_name": "stock_value"
+       },
+       "direction": "desc"
+      }
+     ],
+     "limit": 100,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-stok-per-item-group": {
+    "name": "incl-chart-stok-per-item-group",
+    "title": "Nilai Stok per Item Group",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 8,
+    "query": "incl-kpi-bin",
+    "chart_type": "Bar",
+    "config": {
+     "x_axis": {
+      "dimension": {
+       "dimension_name": "Item Group",
+       "column_name": "item_group",
+       "data_type": "String"
+      }
+     },
+     "y_axis": {
+      "series": [
+       {
+        "measure": {
+         "measure_name": "Nilai Stok",
+         "column_name": "stock_value",
+         "data_type": "Decimal",
+         "aggregation": "sum"
+        }
+       }
+      ]
+     },
+     "order_by": [
+      {
+       "column": {
+        "type": "column",
+        "column_name": "stock_value"
+       },
+       "direction": "desc"
+      }
+     ],
+     "limit": 100,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-pergerakan-stok": {
+    "name": "incl-chart-pergerakan-stok",
+    "title": "Pergerakan Stok (Masuk - Keluar)",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 9,
+    "query": "incl-kpi-sle",
+    "chart_type": "Line",
+    "config": {
+     "x_axis": {
+      "dimension": {
+       "dimension_name": "Tanggal",
+       "column_name": "posting_date",
+       "data_type": "Date",
+       "granularity": "day"
+      }
+     },
+     "y_axis": {
+      "series": [
+       {
+        "measure": {
+         "measure_name": "Pergerakan",
+         "column_name": "actual_qty",
+         "data_type": "Decimal",
+         "aggregation": "sum"
+        }
+       }
+      ]
+     },
+     "order_by": [
+      {
+       "column": {
+        "type": "column",
+        "column_name": "posting_date"
+       },
+       "direction": "asc"
+      }
+     ],
+     "limit": 100,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-stok-terendah": {
+    "name": "incl-chart-stok-terendah",
+    "title": "Item dengan Stok Terendah",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 10,
+    "query": "incl-kpi-bin",
+    "chart_type": "Table",
+    "config": {
+     "rows": [
+      {
+       "dimension_name": "Item",
+       "column_name": "item_code",
+       "data_type": "String"
+      },
+      {
+       "dimension_name": "Warehouse",
+       "column_name": "warehouse",
+       "data_type": "String"
+      }
+     ],
+     "columns": [],
+     "values": [
+      {
+       "measure_name": "Stok Fisik",
+       "column_name": "actual_qty",
+       "data_type": "Decimal",
+       "aggregation": "sum"
+      }
+     ],
+     "order_by": [
+      {
+       "column": {
+        "type": "column",
+        "column_name": "actual_qty"
+       },
+       "direction": "asc"
+      }
+     ],
+     "limit": 20,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-stok-mati": {
+    "name": "incl-chart-stok-mati",
+    "title": "Nilai Stok Mati (>90 hari)",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 11,
+    "query": "incl-kpi-ageing",
+    "chart_type": "Number",
+    "config": {
+     "number_columns": [
+      {
+       "measure_name": "Nilai Stok Mati",
+       "column_name": "stock_value",
+       "data_type": "Decimal",
+       "aggregation": "sum",
+       "format": "currency",
+       "currency_column": "default_currency"
+      }
+     ],
+     "number_column_options": [
+      {}
+     ],
+     "comparison": false,
+     "sparkline": false,
+     "shorten_numbers": true,
+     "decimal": 2,
+     "order_by": [],
+     "filters": {
+      "logical_operator": "And",
+      "filters": [
+       {
+        "column": {
+         "type": "column",
+         "column_name": "days_since_movement"
+        },
+        "operator": ">",
+        "value": 90
+       }
+      ]
+     }
+    }
+   },
+   "incl-chart-ageing": {
+    "name": "incl-chart-ageing",
+    "title": "Umur Stok per Bucket (Nilai)",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 12,
+    "query": "incl-kpi-ageing",
+    "chart_type": "Bar",
+    "config": {
+     "x_axis": {
+      "dimension": {
+       "dimension_name": "Bucket Umur",
+       "column_name": "ageing_bucket",
+       "data_type": "String"
+      }
+     },
+     "y_axis": {
+      "series": [
+       {
+        "measure": {
+         "measure_name": "Nilai Stok",
+         "column_name": "stock_value",
+         "data_type": "Decimal",
+         "aggregation": "sum"
+        }
+       }
+      ]
+     },
+     "order_by": [
+      {
+       "column": {
+        "type": "column",
+        "column_name": "ageing_bucket"
+       },
+       "direction": "asc"
+      }
+     ],
+     "limit": 100,
+     "filters": {
+      "logical_operator": "And",
+      "filters": []
+     }
+    }
+   },
+   "incl-chart-slow-moving": {
+    "name": "incl-chart-slow-moving",
+    "title": "Slow Moving (31-90 hari tanpamovement)",
+    "workbook": "incl-kpi-produksi-inventory",
+    "folder": null,
+    "sort_order": 13,
+    "query": "incl-kpi-ageing",
+    "chart_type": "Table",
+    "config": {
+     "rows": [
+      {
+       "dimension_name": "Item",
+       "column_name": "item_code",
+       "data_type": "String"
+      },
+      {
+       "dimension_name": "Terakhir Bergerak",
+       "column_name": "last_movement_date",
+       "data_type": "Date"
+      },
+      {
+       "dimension_name": "Hari",
+       "column_name": "days_since_movement",
+       "data_type": "Integer"
+      }
+     ],
+     "columns": [],
+     "values": [
+      {
+       "measure_name": "Nilai Stok",
+       "column_name": "stock_value",
+       "data_type": "Decimal",
+       "aggregation": "sum",
+       "format": "currency",
+       "currency_column": "default_currency"
+      }
+     ],
+     "order_by": [
+      {
+       "column": {
+        "type": "column",
+        "column_name": "days_since_movement"
+       },
+       "direction": "desc"
+      }
+     ],
+     "limit": 20,
+     "filters": {
+      "logical_operator": "And",
+      "filters": [
+       {
+        "column": {
+         "type": "column",
+         "column_name": "days_since_movement"
+        },
+        "operator": "between",
+        "value": [
+         31,
+         90
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  "dashboards": {
+   "incl-dashboard-kpi": {
+    "name": "incl-dashboard-kpi",
+    "title": "KPI Produksi & Inventory",
+    "workbook": "incl-kpi-produksi-inventory",
+    "items": [
+     {
+      "type": "filter",
+      "filter_name": "Company",
+      "filter_type": "String",
+      "icon": "building-2",
+      "links": {
+       "incl-chart-output-terproduksi": "`incl-kpi-wo`.`company`",
+       "incl-chart-output-per-hari": "`incl-kpi-wo`.`company`",
+       "incl-chart-wo-per-status": "`incl-kpi-wo`.`company`",
+       "incl-chart-output-per-workstation": "`incl-kpi-wo`.`company`",
+       "incl-chart-jc-per-status": "`incl-kpi-wo`.`company`",
+       "incl-chart-wo-terakhir": "`incl-kpi-wo`.`company`",
+       "incl-chart-nilai-stok": "`incl-kpi-wo`.`company`",
+       "incl-chart-stok-per-warehouse": "`incl-kpi-wo`.`company`",
+       "incl-chart-stok-per-item-group": "`incl-kpi-wo`.`company`",
+       "incl-chart-pergerakan-stok": "`incl-kpi-wo`.`company`",
+       "incl-chart-stok-terendah": "`incl-kpi-wo`.`company`",
+       "incl-chart-stok-mati": "`incl-kpi-wo`.`company`",
+       "incl-chart-ageing": "`incl-kpi-wo`.`company`",
+       "incl-chart-slow-moving": "`incl-kpi-wo`.`company`"
+      },
+      "layout": {
+       "i": "flt-company",
+       "x": 0,
+       "y": 0,
+       "w": 6,
+       "h": 1
+      }
+     },
+     {
+      "type": "filter",
+      "filter_name": "Periode",
+      "filter_type": "Date",
+      "icon": "calendar",
+      "default_operator": "within",
+      "default_value": "Last 90 Days",
+      "links": {
+       "incl-chart-output-per-hari": "`incl-kpi-sle`.`posting_date`",
+       "incl-chart-pergerakan-stok": "`incl-kpi-sle`.`posting_date`"
+      },
+      "layout": {
+       "i": "flt-periode",
+       "x": 6,
+       "y": 0,
+       "w": 6,
+       "h": 1
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-output-terproduksi",
+      "layout": {
+       "i": "c-incl-chart-output-terproduksi",
+       "x": 0,
+       "y": 1,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-output-per-hari",
+      "layout": {
+       "i": "c-incl-chart-output-per-hari",
+       "x": 4,
+       "y": 1,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-wo-per-status",
+      "layout": {
+       "i": "c-incl-chart-wo-per-status",
+       "x": 8,
+       "y": 1,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-output-per-workstation",
+      "layout": {
+       "i": "c-incl-chart-output-per-workstation",
+       "x": 0,
+       "y": 4,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-jc-per-status",
+      "layout": {
+       "i": "c-incl-chart-jc-per-status",
+       "x": 4,
+       "y": 4,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-nilai-stok",
+      "layout": {
+       "i": "c-incl-chart-nilai-stok",
+       "x": 8,
+       "y": 4,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-stok-per-warehouse",
+      "layout": {
+       "i": "c-incl-chart-stok-per-warehouse",
+       "x": 0,
+       "y": 7,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-stok-per-item-group",
+      "layout": {
+       "i": "c-incl-chart-stok-per-item-group",
+       "x": 4,
+       "y": 7,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-pergerakan-stok",
+      "layout": {
+       "i": "c-incl-chart-pergerakan-stok",
+       "x": 8,
+       "y": 7,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-wo-terakhir",
+      "layout": {
+       "i": "c-incl-chart-wo-terakhir",
+       "x": 0,
+       "y": 10,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-stok-terendah",
+      "layout": {
+       "i": "c-incl-chart-stok-terendah",
+       "x": 4,
+       "y": 10,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-stok-mati",
+      "layout": {
+       "i": "c-incl-chart-stok-mati",
+       "x": 8,
+       "y": 10,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-ageing",
+      "layout": {
+       "i": "c-incl-chart-ageing",
+       "x": 0,
+       "y": 13,
+       "w": 4,
+       "h": 3
+      }
+     },
+     {
+      "type": "chart",
+      "chart": "incl-chart-slow-moving",
+      "layout": {
+       "i": "c-incl-chart-slow-moving",
+       "x": 4,
+       "y": 13,
+       "w": 4,
+       "h": 3
+      }
+     }
+    ],
+    "is_public": 1
+   }
+  }
+ }
+}

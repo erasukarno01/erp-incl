@@ -1,0 +1,89 @@
+/* cl-sidebar-header-v1 */
+/* Sembunyikan band item standar saat sidebar expanded */
+body > div.body-sidebar-container.expanded > div.body-sidebar > div.standard-items-band {
+  display: none !important;
+}
+
+#st-company-header {
+  cursor: pointer !important;
+  user-select: none;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 12px !important;
+}
+
+#st-company-header[data-cl-sidebar-header="1"] {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+}
+
+#st-company-header .cl-side-logo {
+  width: 24px !important;
+  height: 24px !important;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.cl-side-brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.cl-side-brand strong {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--st-sidebar-text, #1C2333);
+  white-space: nowrap;
+}
+
+.cl-side-brand small {
+  font-size: 11px;
+  color: var(--st-sidebar-muted, #5B6475);
+  white-space: nowrap;
+}
+
+/* Collapsed: Frappe bisa menyisakan class .expanded tapi menandai
+   body.sidebar-collapsed. Pakai penanda itulah sebagai sumber keadaan. */
+body.sidebar-collapsed .body-sidebar-container .body-sidebar,
+body.sidebar-collapsed .body-sidebar-container.expanded .body-sidebar {
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+}
+
+body.sidebar-collapsed .body-sidebar-placeholder {
+  width: 64px !important;
+  min-width: 64px !important;
+}
+
+body.sidebar-collapsed #st-company-header {
+  display: flex !important;
+  width: 64px !important;
+  opacity: 1 !important;
+  transform: none !important;
+  justify-content: center;
+  padding: 0 8px !important;
+}
+
+body.sidebar-collapsed .standard-items-band {
+  display: none !important;
+}
+
+/* Sembunyikan pegangan resize Frappe saat sidebar dalam mode rail/collapsed */
+body.sidebar-collapsed .sidebar-edge {
+  display: none !important;
+}
+
+body.sidebar-collapsed .cl-side-brand {
+  display: none;
+}
+
+body.sidebar-collapsed #st-company-header .cl-side-logo {
+  width: 22px !important;
+  height: 22px !important;
+}

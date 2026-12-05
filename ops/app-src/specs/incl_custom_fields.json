@@ -1,0 +1,14 @@
+{
+	"_comment": "Spesifikasi Custom Field untuk app incl_custom. Terapkan dengan: bench --site frontend execute incl_custom.tools.custom_fields.apply_spec_file --kwargs \"{'path': '/home/frappe/frappe-bench/apps/incl_custom/specs/incl_custom_fields.json'}\" (tambah dry_run=True untuk simulasi).",
+	"spec": [
+		{
+			"dt": "INCL Job Log",
+			"fieldname": "custom_incl_trigger",
+			"label": "Trigger",
+			"fieldtype": "Data",
+			"insert_after": "job",
+			"in_list_view": 1,
+			"description": " sumber pemicu job (scheduler / manual / API)"
+		}
+	]
+}

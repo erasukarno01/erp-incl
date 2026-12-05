@@ -34,8 +34,13 @@ $pip = @(docker exec frappe_docker-backend-1 /home/frappe/frappe-bench/env/bin/p
 if (($pip -join ' ') -notmatch 'No broken requirements found') { Fail "pip check tidak bersih: $($pip -join ' ')" }
 
 foreach ($task in @('ERPNext Daily Backup','ERPNext-Offsite-Backup','ERPNext-Monitoring')) {
-    # schtasks lebih tahan terhadap konteks user Task Scheduler saat tidak login
+    # schtasks lebih tahan terhadap konteks user Task Scheduler saat tidak login.
+    # Coba ulang sekali: query kadang gagal sesaat saat Task Scheduler sedang sibuk.
     $line = @(schtasks.exe /query /tn $task /fo csv /v /nh 2>$null)
+    if ($line.Count -eq 0 -or $line[0] -match 'ERROR') {
+        Start-Sleep -Seconds 2
+        $line = @(schtasks.exe /query /tn $task /fo csv /v /nh 2>$null)
+    }
     if ($line.Count -eq 0 -or $line[0] -match 'ERROR') {
         Log "WARN: task $task tidak bisa diquery (dilewati)"
         continue
