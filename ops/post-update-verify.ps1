@@ -85,6 +85,30 @@ if ($codeDrift.Count -gt 0) {
   Bad "Jalankan: powershell -File C:\erp\frappe_docker\sync-app-code.ps1"
 } else { Ok "kode patch identik di $($codeContainers.Count) container ($($codeFiles.Count) berkas)" }
 
+# ── Versi vendor, dependency, marker di SEMUA container (Fix #32) ──────────
+$vendorContainers = $codeContainers
+$vendorDrift = @()
+foreach ($cn in $vendorContainers) {
+  $vline = @(docker exec $cn sh -c "grep -m1 __version__ /home/frappe/frappe-bench/apps/frappe/frappe/__init__.py 2>/dev/null" 2>$null)
+  $v = if ($vline.Count -gt 0 -and $vline[0] -match "([0-9]+\.[0-9]+\.[0-9]+)") { $Matches[1] } else { '?' }
+  if ($v -ne '16.61.0') { $vendorDrift += "$cn frappe=$v" }
+
+  $pc = @(docker exec $cn /home/frappe/frappe-bench/env/bin/python -m pip check 2>&1)
+  if ((($pc -join ' ') -notmatch 'No broken requirements found')) {
+    $first = (($pc | Where-Object { $_ -match 'requires|requirement' } | Select-Object -First 1) -join '')
+    if ($first.Length -gt 90) { $first = $first.Substring(0,90) }
+    $vendorDrift += "$cn pip=$first"
+  }
+
+  $mark = @(docker exec $cn sh -c "grep -c cl_jquery_guard /home/frappe/frappe-bench/apps/frappe/frappe/templates/includes/login/login.js 2>/dev/null; grep -c cl_flow_launcher_guard /home/frappe/frappe-bench/apps/frappe/frappe/flow/launcher.py 2>/dev/null; grep -c 'incl_custom compatibility shims v2' /home/frappe/frappe-bench/apps/insights/insights/utils.py 2>/dev/null" 2>$null)
+  $mk = ($mark | Where-Object { $_ -match '^\d+$' }) -join ','
+  if ($mk -ne '2,1,1') { $vendorDrift += "$cn marker=$mk" }
+}
+if ($vendorDrift.Count -gt 0) {
+  foreach ($d in $vendorDrift) { Bad "VENDOR BEDA: $d" }
+  Bad "Jalankan: powershell -File C:\erp\frappe_docker\sync-vendor-apps.ps1"
+} else { Ok "vendor v16.61.0 + pip bersih + marker lengkap di $($vendorContainers.Count) container" }
+
 if ($fail.Count) { Write-Output "RESULT=FAIL count=$($fail.Count)"; exit 1 }
 Write-Output 'RESULT=PASS'
 exit 0

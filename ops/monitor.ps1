@@ -116,6 +116,11 @@ try {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\erp\frappe_docker\sync-app-code.ps1' 2>&1 |
         ForEach-Object { Write-Log "  $_" }
 
+    # Samakan versi/vendor + dependency + patch vendor ke backend (idempoten,
+    # lewati bila sudah sesuai). Berat hanya saat ada perubahan versi.
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\erp\frappe_docker\sync-vendor-apps.ps1' 2>&1 |
+        ForEach-Object { Write-Log "  $_" }
+
     # Aset hasil bench build tidak ikut ke frontend (symlink sites/assets per-container)
     $beAsset = @(docker exec frappe_docker-backend-1 sh -c 'ls -1 /home/frappe/frappe-bench/apps/frappe/frappe/public/dist/css/login.bundle.*.css 2>/dev/null | sort | tail -1' 2>$null)
     if ($beAsset.Count -gt 0 -and $beAsset[0]) {

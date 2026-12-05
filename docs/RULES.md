@@ -64,8 +64,9 @@ Jangan pernah menyimpan satu-satunya salinan perbaikan di sana.
 - [ ] Perubahan ada di layer yang tahan update (bukan hanya file vendor).
 - [ ] Salinan ada di `ops/` dan sudah di-commit/push.
 - [ ] `preflight-check.ps1` → `PASS`.
-- [ ] `post-update-verify.ps1` → `RESULT=PASS` (termasuk **kode identik di 6 container**).
+- [ ] `post-update-verify.ps1` → `RESULT=PASS` (termasuk **kode identik di 6 container**, dan **versi vendor/pip/marker seragam**).
 - [ ] Bila ada file patch baru, daftarkan di `sync-app-code.ps1` **dan** `ops/frappe-patches/`.
+- [ ] Setelah `bench update`, jalankan `sync-vendor-apps.ps1` untuk menyamakan versi vendor ke backend.
 - [ ] HTTPS `https://erp.chaolong-india.com/` → `200`.
 - [ ] Entri `CHANGELOG_FIXES.md` ditulis dengan bukti/angka nyata.
 - [ ] `offsite-backup.ps1` dijalankan bila ada file baru.

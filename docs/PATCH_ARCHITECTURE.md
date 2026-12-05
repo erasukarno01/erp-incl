@@ -99,6 +99,7 @@ yang hilang, cadangannya beda isi, atau `?v=` basi — jadi kegagalan tidak lagi
 - Edit `monitor.ps1` dengan `$proxy_...` di string PowerShell → parse error. Sekarang pakai `fix-nginx-origin.sh`.
 - `sites/assets` adalah symlink per-container; aset build tidak otomatis ke frontend. Sudah ada `sync-assets.ps1`.
 - **Folder `apps/` juga per-container** — patch Python yang disalin hanya ke backend membuat scheduler/queue/websocket/frontend kehilangan modul (`ModuleNotFoundError`, Fix #31). Sekarang `sync-app-code.ps1` menyamakan 28 berkas ke 6 container tiap 15 menit, dan `post-update-verify.ps1` FAIL bila hash antar-container beda.
+- **Versi vendor bisa berbeda antar-container** walau image tag sama (Fix #32): backend `v16.61.0`, lima container lain sempat `v16.60.2` + pip check FAIL + marker vendor = 0. `sync-vendor-apps.ps1` menyamakan kode dari `git archive <tag>` backend, lalu memasang ulang patch & dependency. `post-update-verify.ps1` FAIL bila versi/pip/marker tidak seragam.
 - **Verifikasi yang hanya melihat backend memberi alarm hijau palsu** — selalu cek semua container yang menjalankan kode.
 - **`ensure_ui_assets` menyalin volume → app.** Aset baru yang hanya ditaruh di `sites/assets`
   akan **ditimpa balik versi lama** pada migrate berikutnya, dan aset yang tidak ada di
