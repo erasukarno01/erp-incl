@@ -110,6 +110,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       btn_void_in: "Force Close / Void IN",
       corr_ok: "Correction saved for {0}.",
       void_ok: "Jig {0} voided / force closed.",
+      target_slot_lbl: "Target Slot",
+      expected_jig_lbl: "Expected Jig",
+      scan_to_verify_hint: "Scan the physical Jig QR or type it manually to confirm it matches this slot.",
+      jig_mismatch_title: "Jig & Slot Mismatch",
+      jig_mismatch_msg: "Slot {0} expects <b>{1}</b>, but scanned/entered <b>{2}</b>. Please verify the physical Jig!",
+      scan_btn_inline: "Scan Jig QR (Camera)",
     },
     id: {
       page_title: "PU Curing Rack",
@@ -221,6 +227,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       btn_void_in: "Force Close / Batal IN",
       corr_ok: "Koreksi berhasil disimpan untuk {0}.",
       void_ok: "Jig {0} dibatalkan / Force Close.",
+      target_slot_lbl: "Target Slot",
+      expected_jig_lbl: "Jig yang Diharapkan",
+      scan_to_verify_hint: "Scan QR pada Jig fisik atau ketik manual untuk memastikan Jig dan Slot sesuai.",
+      jig_mismatch_title: "Jig & Slot Tidak Sesuai",
+      jig_mismatch_msg: "Slot {0} mengharapkan <b>{1}</b>, tetapi terbaca <b>{2}</b>. Periksa kembali Jig fisik!",
+      scan_btn_inline: "Scan QR Jig (Kamera)",
     },
   };
 
@@ -617,6 +629,23 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       .cl-cust-jig-chip.off { background: #fee2e2; border-color: #ef4444; color: #b91c1c; text-decoration: line-through; }
       .cl-cust-jig-chip.layer-off { background: #e2e8f0; border-color: #94a3b8; color: #64748b; opacity: 0.7; }
       .cl-cust-mini-cell.off { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.65); color: #fecaca; text-decoration: line-through; }
+      .cl-pu-modal .modal-dialog { max-width: 490px; }
+      .cl-pu-modal .modal-content { border-radius: 16px; border: 1px solid #cbd5e1; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22); overflow: hidden; }
+      .cl-pu-modal .modal-header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #f8fafc; padding: 14px 18px; border-bottom: 1px solid #334155; }
+      .cl-pu-modal .modal-title { color: #f8fafc !important; font-weight: 800; font-size: 14.5px; }
+      .cl-pu-modal .modal-header .btn-modal-close { color: #cbd5e1; }
+      .cl-pu-modal .modal-body { padding: 16px 18px; background: #ffffff; }
+      .cl-pu-modal .form-control, .cl-pu-modal select.form-control { border-radius: 9px; border: 1.5px solid #cbd5e1; background: #f8fafc; font-weight: 600; }
+      .cl-pu-modal .form-control:focus { border-color: #d59a28; background: #ffffff; box-shadow: 0 0 0 3px rgba(213, 154, 40, 0.18); }
+      .cl-pu-modal .modal-footer { padding: 12px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; }
+      .cl-modal-slot-card {
+        display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+      }
+      .cl-modal-slot-card.out { background: #ecfdf5; border-color: #6ee7b7; }
+      .cl-modal-slot-card.in { background: #eff6ff; border-color: #93c5fd; }
+      .cl-modal-slot-lbl { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+      .cl-modal-slot-val { font-size: 15px; font-weight: 800; color: #0f172a; }
     </style>
   `;
 
@@ -1089,7 +1118,16 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
         });
       },
     });
+    d.$wrapper.addClass("cl-pu-modal");
     d.show();
+  }
+
+  function normalizeJigInput(raw) {
+    const tStr = String(raw || "").trim().toUpperCase();
+    if (!tStr) return "";
+    const m = tStr.match(/^JIG-0*(\d+)$/);
+    if (m) return "JIG-" + String(parseInt(m[1], 10)).padStart(2, "0");
+    return tStr;
   }
 
   function open_manual_modal(defaultJig, isOut, slotInfo) {
@@ -1099,13 +1137,39 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       open_wo_picker();
       return;
     }
-    const jigVal = defaultJig || (isOut ? state.next_out_jig : state.next_in_jig);
+    const expectedJig = normalizeJigInput(defaultJig || (isOut ? state.next_out_jig : state.next_in_jig));
+    const targetSlot = (slotInfo && slotInfo.slot) || (expectedJig ? $(`.rack-slot[data-jig='${expectedJig}']`).data("slot") : "") || "-";
     const defQty = state ? (state.default_qty_per_jig || 42) : 42;
     const isAdmin = !!(state && state.is_admin);
     const woOptions = (state && state.open_work_orders ? state.open_work_orders : []).map((w) => w.name);
+
+    const slotMetaHtml = isOut && slotInfo
+      ? `<div style="font-size:11.5px;color:#334155;margin-top:4px;"><b>WO:</b> ${frappe.utils.escape_html(slotInfo.work_order || "-")} &bull; <b>Qty:</b> ${slotInfo.qty || defQty} ${t("unit")}</div>`
+      : (cachedWo ? `<div style="font-size:11.5px;color:#334155;margin-top:4px;"><b>WO:</b> ${frappe.utils.escape_html(cachedWo.name)} &bull; <b>${defQty} ${t("unit")}</b></div>` : "");
+
+    const slotCardHtml = `
+      <div class="cl-modal-slot-card ${isOut ? "out" : "in"}">
+        <div>
+          <div class="cl-modal-slot-lbl">${t("target_slot_lbl")}</div>
+          <div class="cl-modal-slot-val">${frappe.utils.escape_html(targetSlot)}</div>
+          ${slotMetaHtml}
+        </div>
+        <div style="text-align:right;">
+          <div class="cl-modal-slot-lbl">${t("expected_jig_lbl")}</div>
+          <div class="cl-modal-slot-val" style="color:${isOut ? "#059669" : "#0284c7"};">${frappe.utils.escape_html(expectedJig)}</div>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:#64748b;margin-bottom:8px;">${t("scan_to_verify_hint")}</div>
+    `;
+
     const fields = [
-      { fieldname: "jig_id", fieldtype: "Data", label: t("jig_code_lbl"), reqd: 1, default: jigVal },
-      { fieldname: "qty", fieldtype: "Int", label: t("qty_ccu_lbl"), default: defQty, hidden: isOut ? 1 : 0 },
+      { fieldname: "slot_card_html", fieldtype: "HTML", options: slotCardHtml },
+      { fieldname: "jig_id", fieldtype: "Data", label: t("jig_code_lbl"), reqd: 1, default: "" },
+      {
+        fieldname: "scan_cam_btn_html",
+        fieldtype: "HTML",
+        options: `<div style="margin:-4px 0 10px;"><button type="button" class="btn btn-xs btn-default" id="cl-modal-scan-jig-cam" style="border-radius:7px;font-weight:700;">&#128247; ${t("scan_btn_inline")}</button></div>`,
+      },
       { fieldname: "override_reason", fieldtype: "Small Text", label: t("force_reason_lbl"), hidden: isAdmin ? 0 : 1 },
     ];
     if (isOut && isAdmin && slotInfo) {
@@ -1132,17 +1196,46 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       fields,
       primary_action_label: isOut ? t("btn_out") : t("btn_scan"),
       primary_action(vals) {
-        submit_jig_scan(vals.jig_id, vals.qty, vals.override_reason, () => d.hide());
+        const entered = normalizeJigInput(vals.jig_id);
+        if (expectedJig && entered !== expectedJig) {
+          frappe.msgprint({
+            title: t("jig_mismatch_title"),
+            indicator: "red",
+            message: t("jig_mismatch_msg", [targetSlot, expectedJig, entered || "-"]),
+          });
+          return;
+        }
+        submit_jig_scan(entered, defQty, vals.override_reason, () => d.hide());
       },
     });
+    d.$wrapper.addClass("cl-pu-modal");
     d.show();
+    setTimeout(() => {
+      if (d.fields_dict.jig_id && d.fields_dict.jig_id.$input) {
+        d.fields_dict.jig_id.$input.focus();
+      }
+    }, 150);
+    d.$wrapper.find("#cl-modal-scan-jig-cam").on("click", () => {
+      open_camera_scanner("JIG", (scanned) => {
+        const norm = normalizeJigInput(scanned);
+        d.set_value("jig_id", norm);
+        if (expectedJig && norm !== expectedJig) {
+          frappe.msgprint({
+            title: t("jig_mismatch_title"),
+            indicator: "red",
+            message: t("jig_mismatch_msg", [targetSlot, expectedJig, norm || "-"]),
+          });
+        }
+      });
+    });
     if (isOut && isAdmin && slotInfo) {
       d.$wrapper.find("#cl-btn-save-corr").on("click", () => {
         const vals = d.get_values(true);
+        const targetJig = normalizeJigInput(vals.jig_id) || expectedJig;
         frappe.call({
           method: "incl_custom.manufacturing_controls.correct_pu_rack_entry",
           args: {
-            jig_id: vals.jig_id,
+            jig_id: targetJig,
             start_time: vals.corr_start_time,
             work_order: vals.corr_wo,
             qty: vals.corr_qty,
@@ -1153,7 +1246,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
             if (r.message && r.message.state) {
               state = r.message.state;
               render();
-              frappe.show_alert({ message: t("corr_ok", [vals.jig_id]), indicator: "blue" });
+              frappe.show_alert({ message: t("corr_ok", [targetJig]), indicator: "blue" });
               d.hide();
             }
           },
@@ -1161,10 +1254,11 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       });
       d.$wrapper.find("#cl-btn-void-in").on("click", () => {
         const vals = d.get_values(true);
+        const targetJig = normalizeJigInput(vals.jig_id) || expectedJig;
         frappe.call({
           method: "incl_custom.manufacturing_controls.void_pu_rack_entry",
           args: {
-            jig_id: vals.jig_id,
+            jig_id: targetJig,
             reason: vals.corr_reason || "",
           },
           freeze: true,
@@ -1172,7 +1266,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
             if (r.message && r.message.state) {
               state = r.message.state;
               render();
-              frappe.show_alert({ message: t("void_ok", [vals.jig_id]), indicator: "orange" });
+              frappe.show_alert({ message: t("void_ok", [targetJig]), indicator: "orange" });
               d.hide();
             }
           },
@@ -1410,12 +1504,13 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     }
   }
 
-  function open_camera_scanner(mode) {
+  function open_camera_scanner(mode, onDecoded) {
     const d = new frappe.ui.Dialog({
       title: mode === "WO" ? t("cam_wo_title") : t("cam_jig_title"),
       fields: [{ fieldname: "cam_html", fieldtype: "HTML", options: `<div id="cl-qr-reader"></div><div id="cl-qr-status" class="text-center text-muted" style="margin-top:8px;font-size:12px;">${t("cam_opening")}</div>` }],
       onhide() { stop_camera(); },
     });
+    d.$wrapper.addClass("cl-pu-modal");
     d.show();
     frappe.require("/assets/incl_custom/js/html5-qrcode.min.js", () => {
       try {
@@ -1427,7 +1522,10 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
           (decodedText) => {
             stop_camera();
             const txt = String(decodedText || "").trim();
-            if (mode === "WO") {
+            if (onDecoded) {
+              d.hide();
+              onDecoded(txt);
+            } else if (mode === "WO") {
               frappe.call({
                 method: "incl_custom.manufacturing_controls.resolve_work_order_qr",
                 args: { wo_input: txt },
