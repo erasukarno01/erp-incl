@@ -209,6 +209,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   function ensureSidebarCustomizeBtn() {
     const $top = $(".body-sidebar-container .body-sidebar .body-sidebar-top");
     if (!$top.length) return;
+    const $container = $top.children(".sidebar-items").length ? $top.children(".sidebar-items").first() : $top;
     let $item = $("#cl-nav-customize-wrap");
     const gearSvg = (frappe.utils && frappe.utils.icon)
       ? frappe.utils.icon("setting-gear", "md")
@@ -223,12 +224,15 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
             </a>
           </div>
         </div>
-      `).appendTo($top);
+      `).appendTo($container);
       $item.find("a.item-anchor").on("click", (e) => {
         e.preventDefault();
         open_settings_modal();
       });
     } else {
+      if ($item.parent()[0] !== $container[0]) {
+        $item.appendTo($container);
+      }
       $item.find(".sidebar-item-label").text(t("customize"));
     }
     const route = (frappe.get_route_str && frappe.get_route_str()) || window.location.pathname;
@@ -247,22 +251,6 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       body[data-route*="pu-curing-rack"] .layout-main-section-wrapper {
         max-width: 100% !important;
         width: 100% !important;
-      }
-      #cl-nav-customize-wrap .standard-sidebar-item {
-        border-radius: 8px;
-        transition: background 140ms ease, color 140ms ease;
-      }
-      #cl-nav-customize-wrap .standard-sidebar-item:hover {
-        background: var(--subtle-accent, #f1f5f9);
-      }
-      #cl-nav-customize-wrap .standard-sidebar-item .item-anchor {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 7px 10px;
-        width: 100%;
-        text-decoration: none;
-        color: inherit;
       }
       .cl-keep-wrap {
         --bg: #f1f5f9;
