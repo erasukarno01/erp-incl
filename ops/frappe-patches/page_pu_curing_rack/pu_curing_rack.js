@@ -2,7 +2,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   const page = frappe.ui.make_app_page({
     parent: wrapper,
     title: "Kontrol Curing PU",
-    single_column: false,
+    single_column: true,
   });
 
   const WO_CACHE_KEY = "cl_pu_rack_active_wo_v1";
@@ -10,18 +10,33 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   page.set_primary_action(__("Scan QR Jig (Kamera)"), () => open_camera_scanner("JIG"));
   page.set_secondary_action(__("Input Manual Jig"), () => open_manual_modal());
 
-  // Sidebar "Customize" button + summary
-  if (page.sidebar) {
-    $(`
-      <div class="cl-side-box" style="padding:10px 8px;">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:8px;">Pengaturan Rak</div>
-        <button type="button" class="btn btn-default btn-sm btn-block" id="cl-btn-customize" style="font-weight:700;width:100%;">
-          <i class="fa fa-sliders"></i> Customize
-        </button>
-        <div id="cl-side-cfg-summary" style="margin-top:10px;font-size:11px;color:#475569;line-height:1.6;"></div>
-      </div>
-    `).appendTo(page.sidebar);
-    $("#cl-btn-customize").on("click", () => open_settings_modal());
+  function ensureSidebarCustomizeBtn() {
+    const $top = $(".body-sidebar-container .body-sidebar .body-sidebar-top");
+    if (!$top.length) return;
+    let $item = $("#cl-nav-customize-wrap");
+    if (!$item.length) {
+      $item = $(`
+        <div class="sidebar-item-container" id="cl-nav-customize-wrap" style="margin-top:4px;">
+          <div class="standard-sidebar-item" id="cl-btn-customize" style="cursor:pointer;">
+            <a class="item-anchor" title="Customize Grid &amp; Layer">
+              <span class="sidebar-item-icon"><i class="fa fa-sliders"></i></span>
+              <span class="sidebar-item-label">Customize</span>
+            </a>
+          </div>
+        </div>
+      `).appendTo($top);
+      $item.find("#cl-btn-customize").on("click", (e) => {
+        e.preventDefault();
+        open_settings_modal();
+      });
+    }
+    const route = (frappe.get_route_str && frappe.get_route_str()) || window.location.pathname;
+    $item.toggle(String(route).includes("pu-curing-rack"));
+  }
+
+  ensureSidebarCustomizeBtn();
+  if (frappe.router && frappe.router.on) {
+    frappe.router.on("change", () => setTimeout(ensureSidebarCustomizeBtn, 80));
   }
 
   const style = `
