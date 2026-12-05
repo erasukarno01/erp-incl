@@ -8,6 +8,7 @@ Prinsip:
 """
 
 import glob
+import hashlib
 import json
 import os
 import re
@@ -380,38 +381,184 @@ def patch_flow_launcher():
 
 
 # ── Aset UI ───────────────────────────────────────────────────────────────
+# SATU sumber kebenaran: public/ di dalam image app (berkas nyata, bukan symlink).
+# `sites/assets/incl_custom` hanya symlink ke folder yang sama, jadi tidak perlu
+# disalin terpisah. Volume persisten hanya dipakai sebagai cadangan bila image
+# dibuat ulang tanpa public/ (mis. `docker compose down` + image lama).
+#
+# ATURAN: menambah aset UI baru = tambahkan namanya DI SINI SAJA.
+# Versi cache-bust (?v=) di hooks.py dihitung otomatis dari hash isi berkas,
+# jadi tidak perlu (dan tidak boleh) diperbarui manual.
+PUBLIC = os.path.join(BENCH_APPS, "incl_custom/incl_custom/public")
 INCL_ASSETS = os.path.join(SITES_PRIVATE, "incl_custom_assets")
 INCL_HOOKS = os.path.join(BENCH_APPS, "incl_custom/incl_custom/hooks.py")
-ASSET_NAMES = (
-    "cl_sidebar_header.js", "cl_sidebar_header.css", "cl_charts.js",
-    "cl_header.js", "cl_header.css", "cl_smart_home.js",
+
+# Peta ini menjadi kontrak tunggal. Kunci = subfolder public/, nilai = daftar berkas.
+ASSET_REGISTRY = {
+    "css": (
+        "cl_sidebar_header.css",
+        "cl_layout.css",
+        "cl_header.css",
+    ),
+    "js": (
+        "cl_sidebar_header.js",
+        "cl_smart_home.js",
+        "cl_pages.js",
+        "cl_charts.js",
+        "cl_dates.js",
+        "cl_reports.js",
+        "cl_header.js",
+        "html5-qrcode.min.js",
+    ),
+}
+
+# Aset yang dimuat global lewat app_include_* di hooks.py -> wajib punya ?v=<hash>.
+# Sisanya (mis. html5-qrcode.min.js) dimuat on-demand oleh halaman tertentu dan
+# sengaja TIDAK masuk app_include_, jadi tidak diperiksa versinya.
+GLOBAL_ASSETS = frozenset({
+    "cl_sidebar_header.css", "cl_layout.css", "cl_header.css",
+    "cl_sidebar_header.js", "cl_smart_home.js", "cl_pages.js",
+    "cl_charts.js", "cl_dates.js", "cl_reports.js", "cl_header.js",
+})
+
+# Berkas yang WAJIB ada di volume persisten sebagai cadangan (dipakai monitor.ps1
+# milik host saat container dibuat ulang). Berkas lama di volume tidak dihapus.
+BACKUP_TO_VOLUME = (
+    "cl_sidebar_header.js", "cl_sidebar_header.css", "cl_layout.css",
+    "cl_charts.js", "cl_header.js", "cl_header.css",
+    "cl_smart_home.js", "cl_pages.js", "cl_dates.js", "cl_reports.js",
 )
+
+ASSET_NAMES = tuple(name for names in ASSET_REGISTRY.values() for name in names)
+
+
+def _file_hash(path):
+    digest = hashlib.md5()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def asset_version(path):
+    """Versi cache-bust pendek yang berubah bila (dan hanya bila) isi berubah."""
+    try:
+        return _file_hash(path)[:8]
+    except OSError:
+        return None
 
 
 def ensure_ui_assets():
-    for name in ASSET_NAMES:
-        source = os.path.join(INCL_ASSETS, name)
-        if not os.path.exists(source):
-            warn("aset %s tidak ada di volume sites" % name)
-            continue
-        sub = "js" if name.endswith(".js") else "css"
-        targets = [
-            os.path.join(BENCH_APPS, "incl_custom/incl_custom/public", sub, name),
-            os.path.join(BENCH_APPS, "sites/assets/incl_custom", sub, name),
-        ]
-        with open(source, encoding="utf-8") as handle:
-            wanted = handle.read()
-        for target in targets:
+    """Pastikan setiap aset terdaftar ada di public/ dan tersalin ke volume cadangan."""
+    for sub, names in ASSET_REGISTRY.items():
+        target_dir = os.path.join(PUBLIC, sub)
+        for name in names:
+            target = os.path.join(target_dir, name)
+            backup = os.path.join(INCL_ASSETS, name)
+            target_ok = os.path.isfile(target)
+            backup_ok = os.path.isfile(backup)
+
+            if not target_ok and not backup_ok:
+                warn("aset %s/%s hilang di public/ dan volume (tidak bisa dipulihkan)" % (sub, name))
+                continue
+
+            # Bentuk salah: berkas CSS/JS tertukar subfolder (pernah terjadi).
+            for other_sub, other_names in ASSET_REGISTRY.items():
+                if other_sub == sub or name not in other_names:
+                    continue
+                wrong = os.path.join(PUBLIC, other_sub, name)
+                if os.path.isfile(wrong):
+                    try:
+                        os.remove(wrong)
+                        print("migration_fixes: hapus aset salah subfolder", wrong)
+                    except OSError as exc:
+                        warn("aset salah subfolder %s tidak bisa dihapus: %s" % (wrong, exc))
+
+            # Arah pemulihan: public/ dulu (sumber kebenaran), volume hanya cadangan.
             try:
-                need = not os.path.exists(target)
-                if not need:
-                    with open(target, encoding="utf-8") as handle:
-                        need = handle.read() != wanted
-                if need:
-                    os.makedirs(os.path.dirname(target), exist_ok=True)
-                    shutil.copyfile(source, target)
+                if not target_ok:
+                    os.makedirs(target_dir, exist_ok=True)
+                    shutil.copyfile(backup, target)
+                    print("migration_fixes: pulihkan %s dari volume" % target)
+                if name in BACKUP_TO_VOLUME:
+                    need_backup = not backup_ok
+                    if not need_backup:
+                        need_backup = _file_hash(target) != _file_hash(backup)
+                    if need_backup:
+                        os.makedirs(INCL_ASSETS, exist_ok=True)
+                        shutil.copyfile(target, backup)
             except Exception as exc:
-                warn("aset %s -> %s gagal: %s" % (name, target, str(exc)[:100]))
+                warn("aset %s/%s gagal diselaraskan: %s" % (sub, name, str(exc)[:100]))
+
+
+def ensure_asset_versions():
+    """Selaraskan ?v=<hash> di hooks.py dengan isi berkas. Idempoten.
+
+    Inilah pengganti "ingat untuk bump ?v= manual" yang dulu jadi sumber cache basi.
+    Aman dijalankan berkali-kali: bila hash sama, hooks.py tidak disentuh.
+    """
+    try:
+        with open(INCL_HOOKS, encoding="utf-8") as handle:
+            content = handle.read()
+    except OSError as exc:
+        warn("hooks.py tidak terbaca: %s" % exc)
+        return
+
+    original = content
+    changed = []
+    for sub, names in ASSET_REGISTRY.items():
+        for name in names:
+            if name not in GLOBAL_ASSETS:
+                continue
+            version = asset_version(os.path.join(PUBLIC, sub, name))
+            if not version:
+                continue
+            pattern = re.compile(
+                r"(/assets/incl_custom/%s/%s)\?v=[^\"'\s]*" % (re.escape(sub), re.escape(name))
+            )
+            replaced, count = pattern.subn(r"\1?v=%s" % version, content)
+            if not count:
+                # Entri belum ada di hooks.py: jangan diam-diam menambah.
+                continue
+            if replaced != content:
+                changed.append(name)
+            content = replaced
+
+    if content != original:
+        try:
+            with open(INCL_HOOKS, "w", encoding="utf-8") as handle:
+                handle.write(content)
+            frappe.clear_cache()
+            print("migration_fixes: versi aset diperbarui:", ", ".join(sorted(changed)))
+        except OSError as exc:
+            warn("hooks.py tidak bisa ditulis (versi aset basi): %s" % str(exc)[:100])
+
+
+def check_asset_drift():
+    """Laporkan aset yang dirujuk hooks.py tetapi tidak ada / versinya tidak cocok."""
+    try:
+        with open(INCL_HOOKS, encoding="utf-8") as handle:
+            content = handle.read()
+    except OSError:
+        return
+    for sub, names in ASSET_REGISTRY.items():
+        for name in names:
+            target = os.path.join(PUBLIC, sub, name)
+            if not os.path.isfile(target):
+                warn("aset %s/%s dirujuk tetapi tidak ada di public/" % (sub, name))
+                continue
+            if name not in GLOBAL_ASSETS:
+                continue
+            match = re.search(
+                r"/assets/incl_custom/%s/%s\?v=([^\"'\s]*)" % (re.escape(sub), re.escape(name)),
+                content,
+            )
+            if not match:
+                warn("aset %s/%s tidak terdaftar di app_include_* hooks.py" % (sub, name))
+                continue
+            if match.group(1) != asset_version(target):
+                warn("versi aset %s/%s basi (hooks v=%s != isi %s)"
+                     % (sub, name, match.group(1), asset_version(target)))
 
 
 # ── GST job ───────────────────────────────────────────────────────────────
@@ -437,8 +584,10 @@ def fix_all():
     ensure_python_deps()
     ensure_gst_job()
     ensure_ui_assets()
+    ensure_asset_versions()
     patch_flow_launcher()
     from incl_custom.login_customizations import patch_login_js
 
     patch_login_js(issues=ISSUES)
+    check_asset_drift()
     save_status()

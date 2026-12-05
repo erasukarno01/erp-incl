@@ -1,0 +1,321 @@
+/* ===== CL-HIDE v2 — 2026-10-17 =====
+   CL-HIDE v1 menyembunyikan DUA elemen (keduanya atas permintaan user):
+   (1) #st-icon-rail (icon rail solvronix di sisi sidebar)
+   (2) .body-sidebar-container.expanded (seluruh sidebar saat expanded)
+
+   Aturan (2) DIHAPUS pada v2. Sebab: Frappe menempelkan sidebar LANGSUNG ke
+   <body> (sidebar.js → make_dom() → prependTo("body"), template sidebar.html)
+   dan menambahkan kelas "expanded" di desktop secara default — sehingga aturan
+   itu menyembunyikan SELURUH sidebar daftar-item di setiap modul, bukan hanya
+   "versi expanded". Kini sidebar tampil normal; navigasi kembali lengkap.
+
+   Yang tersisa hanya (1). CARA MENGEMBALIKAN ICON RAIL: hapus aturan di bawah
+   (atau hapus baris cl_layout.css dari hooks.py) lalu restart backend. */
+
+#st-icon-rail {
+	display: none !important;
+}
+
+#desk-dock {
+	display: none !important;
+}
+
+#page-all-apps > div.page-head.flex {
+	display: none !important;
+}
+
+/* ===== CL-TOOLBAR v2 — 2026-10-23 (redesign elegan) =====
+    Elemen yang diminta: Logo App, Search, Time Date, Notification,
+    Theme, ToDos, Language, Account.
+
+    Layout: tetap fixed 36px, z-index 1060 — tidak mengubah offset
+    (margin-top sidebar, page-head, dsb.).
+    Struktur:
+      st-tb-left  -> logo + app name
+      st-tb-right -> search, clock, dark-toggle, quicknav, bell, lang, user */
+
+#st-top-toolbar {
+  background: linear-gradient(90deg, #0a0f1e 0%, #131c36 45%, #1a2547 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 1px 0 rgba(245, 124, 0, 0.4), 0 4px 18px -6px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* — Logo & brand name di kiri (st-tb-left) — */
+#st-top-toolbar .st-tb-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+}
+#st-top-toolbar .st-tb-left #st-tb-clock {
+  display: none !important;
+}
+#st-top-toolbar .st-tb-left #st-sh-link {
+  display: none !important;
+}
+/* Elemen baru: logo + brand name — CSS-injected (JS cl_toolbar.js),
+   bila ada; kalau tidak, st-tb-left tetap kosong. */
+#st-top-toolbar .cl-tb-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+  cursor: default;
+}
+#st-top-toolbar .cl-tb-logo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+#st-top-toolbar .cl-tb-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+/* — Search di kanan (st-tb-right) — */
+#st-top-toolbar .st-tb-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#st-top-toolbar #st-tb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  padding: 4px 12px !important;
+  height: 28px;
+  min-width: 140px;
+  color: rgba(255,255,255,0.55) !important;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 150ms ease !important;
+}
+#st-top-toolbar #st-tb-search:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(245, 124, 0, 0.5) !important;
+  box-shadow: 0 0 12px -2px rgba(245, 124, 0, 0.35) !important;
+}
+#st-top-toolbar #st-tb-search svg {
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+#st-top-toolbar #st-tb-search .st-tb-search-text {
+  color: rgba(255,255,255,0.5) !important;
+  font-size: 12px !important;
+}
+#st-top-toolbar #st-tb-search .st-tb-search-kbd {
+  background: rgba(255,255,255,0.08) !important;
+  color: rgba(255,255,255,0.4) !important;
+  border: 1px solid rgba(255,255,255,0.15) !important;
+  border-radius: 3px !important;
+  padding: 1px 5px !important;
+  font-size: 10px !important;
+  margin-left: auto;
+}
+
+/* — Clock (disembunyikan di kiri; dipindah ke kanan via JS) — */
+#st-top-toolbar .cl-tb-clock {
+  font-size: 11.5px;
+  color: rgba(255,255,255,0.9) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+  min-width: 240px;
+  white-space: nowrap;
+  text-align: center;
+  font-family: 'SF Pro Display', -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* — Buttons umum (theme, quicknav, bell, lang) — */
+#st-top-toolbar .st-tb-qn-btn,
+#st-top-toolbar #st-dark-toggle,
+#st-top-toolbar #st-tb-bell-anchor .desktop-notifications,
+#st-top-toolbar #st-lang-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 150ms ease !important;
+  color: rgba(255,255,255,0.85) !important;
+}
+#st-top-toolbar .st-tb-qn-btn:hover,
+#st-top-toolbar #st-dark-toggle:hover,
+#st-top-toolbar #st-tb-bell-anchor .desktop-notifications:hover,
+#st-top-toolbar #st-lang-btn:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+  color: #fff !important;
+}
+#st-top-toolbar .st-tb-qn-btn svg,
+#st-top-toolbar #st-dark-toggle svg,
+#st-top-toolbar .desktop-notifications svg {
+  width: 16px;
+  height: 16px;
+  opacity: 1;
+}
+#st-top-toolbar .st-tb-qn-btn:hover svg,
+#st-top-toolbar #st-dark-toggle:hover svg {
+  opacity: 1;
+}
+/* Quicknav: sembunyikan label, hanya icon */
+#st-top-toolbar #st-tb-quicknav .st-tb-qn-btn {
+  width: 30px;
+}
+/* Lang: tampilkan globe + label kecil */
+#st-top-toolbar #st-lang-btn {
+  width: auto;
+  padding: 0 10px 0 6px;
+  gap: 5px;
+}
+#st-top-toolbar #st-lang-btn svg {
+  width: 14px;
+  height: 14px;
+}
+#st-top-toolbar #st-lang-label {
+  font-size: 11px !important;
+  color: rgba(255,255,255,0.7) !important;
+}
+
+/* — Notification bell — */
+#st-top-toolbar #st-tb-bell-anchor .desktop-notifications {
+  position: relative;
+}
+#st-top-toolbar #st-tb-bell-anchor .desktop-notifications .notification-count {
+  background: #f57c00 !important;
+  color: #fff !important;
+  border-radius: 10px !important;
+  font-size: 9px !important;
+  padding: 1px 5px !important;
+  min-width: 16px;
+  height: 16px;
+  line-height: 14px;
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* — User button (account) — */
+#st-top-toolbar #st-user-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 150ms ease !important;
+  position: relative;
+  overflow: hidden;
+}
+#st-top-toolbar #st-user-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(245, 124, 0, 0.4) !important;
+  box-shadow: 0 0 10px rgba(245, 124, 0, 0.25) !important;
+}
+#st-top-toolbar #st-user-btn .st-user-av {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f57c00 0%, #e65100 100%);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+#st-top-toolbar #st-user-btn .st-user-av-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+#st-top-toolbar #st-user-btn .st-user-chevron {
+  display: none !important;
+}
+
+/* — Separators (sembunyikan di redesign; gap sudah menangani) — */
+#st-top-toolbar .st-tb-sep {
+  display: none !important;
+}
+
+/* — Responsive — */
+@media (max-width: 900px) {
+  #st-top-toolbar #st-tb-search {
+    min-width: 80px;
+  }
+  #st-top-toolbar #st-tb-search .st-tb-search-text {
+    display: none !important;
+  }
+  #st-top-toolbar .cl-tb-name {
+    display: none;
+  }
+}
+
+/* ===== CL-DOCK v1 — 2026-10-17 =====
+   #desk-dock = tray app-switcher bawaan Frappe 16.50+ (frappe.ui.Dock). Ia
+   melayang "terpusat tinggi viewport" (position:fixed; top:50%) sehingga bila
+   daftar modulnya panjang, tepi ATAS tray menembus #st-top-toolbar yang fixed
+   36px — itulah tumpang-tindih yang terlihat. Aturan ini menggeser pita
+   pusatnya ke area DI BAWAH toolbar lalu memendekkan max-height-nya.
+
+   Tidak mengubah transform (translate(-150%,-50%) / body.dock-open) sehingga
+   animasi masuk-keluar tetap utuh; z-index pun tidak diubah (toolbar 1060 tetap
+   di atas dock 1030). Hanya berlaku saat toolbar aktif (body.st-has-toolbar).
+   Tema "Icon Rail" tidak terpengaruh (rail-nya #st-icon-rail, dock dimatikan). */
+
+body.st-has-toolbar:not(.dock-pinned) #desk-dock {
+	/* pusat pita = tinggi header + setengah sisa viewport di bawahnya */
+	top: calc(var(--st-header-height, 36px) + (100vh - var(--st-header-height, 36px)) / 2) !important;
+	max-height: calc(100vh - var(--st-header-height, 36px) - 32px) !important;
+}
+
+/* Bila dock di-pin jadi kolom in-flow di kiri sidebar, ia ikut turun seperti
+   sidebar (yang digeser margin-top oleh solvronix_desk.css). */
+body.st-has-toolbar.dock-pinned #desk-dock {
+	margin-top: var(--st-header-height, 36px) !important;
+	height: calc(100vh - var(--st-header-height, 36px)) !important;
+	height: calc(100dvh - var(--st-header-height, 36px)) !important;
+}
+
+/* ===== CL-ALLAPPS v1 — 2026-10-17 =====
+   KHUSUS halaman /desk/solvronix-desk/all-apps (alias /desk/all-apps):
+   sembunyikan sidebar daftar-item di sana saja, agar grid "All Apps" lebar
+   penuh. Dua pemicu (belt & braces):
+   (1) body[data-route] — di-set Frappe sendiri (views/container.js) pada
+       setiap page-change; "$=" menangani bentuk rute "all-apps" maupun
+       "solvronix-desk/all-apps".
+   (2) body.cl-page-all-apps — kelas yang dipasang cl_pages.js dari pathname
+       (cocok untuk kedua bentuk URL, termasuk saat navigasi SPA).
+   Hanya varian .expanded yang disembunyikan (sesuai permintaan); sidebar
+   collapsed/rail tidak tersentuh. */
+body[data-route$="all-apps"] > div.body-sidebar-container.expanded,
+body.cl-page-all-apps > div.body-sidebar-container.expanded,
+body[data-route$="smart-home"] > div.body-sidebar-container.expanded {
+	display: none !important;
+}
+
+/* Smart Home: sembunyikan header (page-head) di atas konten widget.
+   #page-smart-home adalah container halaman Solvronix Smart Home;
+   anak-anaknya: .page-head.flex > div > div = baris judul/aksi. */
+#page-smart-home > div.page-head.flex {
+	display: none !important;
+}

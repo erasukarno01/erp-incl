@@ -57,6 +57,38 @@ if ($LASTEXITCODE -eq 0 -and $guard) {
     Log "WARN: guard_status.json belum ada (jalankan monitor.ps1 sekali)"
 }
 
+# ── Drift aset UI (Fix #29) ───────────────────────────────────────────────
+# Setiap aset yang dirujuk hooks.py wajib: ada di public/, ada salinan cadangan di
+# volume, dan ?v= harus sama dengan hash isi berkas. Tanpa ini, aset bisa tertahan
+# versi lama atau hilang total setelah update - dan kegagalannya tidak terlihat.
+$assetMap = @{
+    'css' = @('cl_sidebar_header.css','cl_layout.css','cl_header.css')
+    'js'  = @('cl_sidebar_header.js','cl_smart_home.js','cl_pages.js','cl_charts.js','cl_dates.js','cl_reports.js','cl_header.js')
+}
+$drift = @()
+$assetCache = @{}
+foreach ($sub in $assetMap.Keys) {
+  foreach ($name in $assetMap[$sub]) {
+    $pub = "/home/frappe/frappe-bench/apps/incl_custom/incl_custom/public/$sub/$name"
+    $vol = "/home/frappe/frappe-bench/sites/private/incl_custom_assets/$name"
+    $pubHash = (docker exec frappe_docker-backend-1 md5sum $pub 2>$null) -split ' ' | Select-Object -First 1
+    if ([string]::IsNullOrWhiteSpace($pubHash)) { $drift += "HILANG public/$sub/$name"; continue }
+    $volHash = (docker exec frappe_docker-backend-1 md5sum $vol 2>$null) -split ' ' | Select-Object -First 1
+    if ([string]::IsNullOrWhiteSpace($volHash)) { $drift += "TANPA CADANGAN volume/$name" }
+    elseif ($volHash -ne $pubHash) { $drift += "volume beda isi: $name" }
+    $assetCache[$name] = $pubHash
+  }
+}
+$hooksTxt = @(docker exec frappe_docker-backend-1 cat /home/frappe/frappe-bench/apps/incl_custom/incl_custom/hooks.py 2>$null) -join "`n"
+foreach ($name in $assetCache.Keys) {
+  if ($hooksTxt -match ([regex]::Escape("/assets/incl_custom/") + "(css|js)/" + [regex]::Escape($name) + "\?v=([0-9a-fA-F]{8})")) {
+    if ($Matches[2] -ne $assetCache[$name].Substring(0,8)) { $drift += "versi basi: $name (hooks=$($Matches[2]) isi=$($assetCache[$name].Substring(0,8)))" }
+  } else {
+    $drift += "tidak terdaftar di hooks.py: $name"
+  }
+}
+if ($drift.Count -gt 0) { foreach ($d in $drift) { Fail "DRIFT ASET: $d" } } else { Log "aset UI selaras ($($assetCache.Count) berkas)" }
+
 if (-not (Test-Path -LiteralPath 'G:\My Drive\ERP-Backups')) { Fail 'folder offsite Google Drive tidak tersedia' }
 
 if ($failures.Count -eq 0) {

@@ -70,27 +70,41 @@ try {
         Restore-File 'frappe_docker-frontend-1' $p 'C:\erp\frappe_docker\login_split.css.custom' 'sembunyikan opsi'
     }
 
-    # Aset sidebar header (logo + label CHAO LONG) di frontend
-    docker exec frappe_docker-frontend-1 mkdir -p /home/frappe/frappe-bench/apps/incl_custom/incl_custom/public/js /home/frappe/frappe-bench/apps/incl_custom/incl_custom/public/css /home/frappe/frappe-bench/sites/assets/incl_custom/js /home/frappe/frappe-bench/sites/assets/incl_custom/css 2>$null | Out-Null
-    foreach ($p in @('/home/frappe/frappe-bench/apps/incl_custom/incl_custom/public/js/cl_sidebar_header.js','/home/frappe/frappe-bench/sites/assets/incl_custom/js/cl_sidebar_header.js')) {
-        Restore-File 'frappe_docker-frontend-1' $p (Join-Path $patchBase 'cl_sidebar_header.js') 'cl-sidebar-header-v1'
+    # Aset UI: frontend punya salinan public/ sendiri (bukan volume bersama).
+    # Dipulihkan dari backend yang sudah diselaraskan migration_fixes, sehingga
+    # tidak perlu menulis daftar aset lagi di sini - cukup ikuti public/ backend.
+    $assetRel = @(
+        'css/cl_sidebar_header.css','css/cl_layout.css','css/cl_header.css',
+        'js/cl_sidebar_header.js','js/cl_smart_home.js','js/cl_pages.js',
+        'js/cl_charts.js','js/cl_dates.js','js/cl_reports.js','js/cl_header.js',
+        'js/html5-qrcode.min.js'
+    )
+    $feBase = '/home/frappe/frappe-bench/apps/incl_custom/incl_custom/public'
+    $tmpAsset = Join-Path $env:TEMP ('assets-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmpAsset -Force | Out-Null
+    $feSynced = 0
+    foreach ($rel in $assetRel) {
+        $beHash = @(docker exec frappe_docker-backend-1 md5sum "$feBase/$rel" 2>$null) -split ' ' | Select-Object -First 1
+        if ([string]::IsNullOrWhiteSpace($beHash)) { continue }
+        $feHash = @(docker exec frappe_docker-frontend-1 md5sum "$feBase/$rel" 2>$null) -split ' ' | Select-Object -First 1
+        if ($feHash -eq $beHash) { continue }
+        $local = Join-Path $tmpAsset (Split-Path $rel -Leaf)
+        docker cp "frappe_docker-backend-1:$feBase/$rel" $local 2>$null | Out-Null
+        if (-not (Test-Path $local)) { continue }
+        docker exec frappe_docker-frontend-1 mkdir -p (Split-Path "$feBase/$rel" -Parent) 2>$null | Out-Null
+        docker cp $local "frappe_docker-frontend-1:$feBase/$rel" 2>&1 | Out-Null
+        docker exec -u root frappe_docker-frontend-1 chown frappe:root "$feBase/$rel" 2>$null | Out-Null
+        Write-Log "Aset frontend tidak sinkron ($rel) - disalin dari backend"
+        $feSynced++
     }
-    foreach ($p in @('/home/frappe/frappe-bench/apps/incl_custom/incl_custom/public/css/cl_sidebar_header.css','/home/frappe/frappe-bench/sites/assets/incl_custom/css/cl_sidebar_header.css')) {
-        Restore-File 'frappe_docker-frontend-1' $p (Join-Path $patchBase 'cl_sidebar_header.css') 'cl-sidebar-header-v1'
-    }
-
-    # Aset header toolbar baru (cl_header.js/css) di frontend
-    foreach ($p in @('/home/frappe/frappe-bench/apps/incl_custom/incl_custom/public/js/cl_header.js','/home/frappe/frappe-bench/sites/assets/incl_custom/js/cl_header.js')) {
-        Restore-File 'frappe_docker-frontend-1' $p (Join-Path $patchBase 'cl_header.js') 'cl-header-v1'
-    }
-    foreach ($p in @('/home/frappe/frappe-bench/apps/incl_custom/incl_custom/public/css/cl_header.css','/home/frappe/frappe-bench/sites/assets/incl_custom/css/cl_header.css')) {
-        Restore-File 'frappe_docker-frontend-1' $p (Join-Path $patchBase 'cl_header.css') 'cl-header-v1'
-    }
-
+    if ($feSynced -gt 0) { docker exec frappe_docker-frontend-1 nginx -s reload 2>&1 | Out-Null }
+    Remove-Item -LiteralPath $tmpAsset -Recurse -Force -ErrorAction SilentlyContinue
     # Jalankan patch idempoten di dalam site Frappe (sama seperti after_migrate).
-    $apply = 'import frappe,sys; sys.path.insert(0,''/home/frappe/frappe-bench/apps''); frappe.init(site=''frontend'', sites_path=''.''); frappe.connect(); from incl_custom.login_customizations import apply_all; apply_all()'
+    # Urutan penting: aset diselaraskan LEBIH DULU, lalu versi ?v=<hash> di hooks.py
+    # dihitung ulang - supaya hooks.py yang baru dipulihkan tidak tertinggal "v=HASH".
+    $apply = 'import frappe,sys; sys.path.insert(0,''/home/frappe/frappe-bench/apps''); frappe.init(site=''frontend'', sites_path=''.''); frappe.connect(); from incl_custom.login_customizations import apply_all; from incl_custom import migration_fixes as m; apply_all(); m.ISSUES.clear(); m.ensure_ui_assets(); m.ensure_asset_versions(); m.check_asset_drift(); print(''guard_issues=%s'' % m.ISSUES)'
     docker exec -w /home/frappe/frappe-bench/sites frappe_docker-backend-1 /home/frappe/frappe-bench/env/bin/python -c $apply 2>&1 |
-        Where-Object { $_ -match 'login_customizations|Error|Permission' } |
+        Where-Object { $_ -match 'login_customizations|migration_fixes|guard_issues|Error|Permission' } |
         ForEach-Object { Write-Log "  apply: $_" }
 
     # Aset hasil bench build tidak ikut ke frontend (symlink sites/assets per-container)

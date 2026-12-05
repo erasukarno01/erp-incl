@@ -51,8 +51,10 @@ Task Windows "ERPNext-Monitoring" (tiap 15 menit)
                  ├─ align_app_pins()       <- versi dari pyproject, bukan hardcode
                  ├─ ensure_python_deps()
                  ├─ ensure_gst_job()
-                 ├─ ensure_ui_assets()
+                 ├─ ensure_ui_assets()      <- public/ = sumber, volume = cadangan
+                 ├─ ensure_asset_versions() <- ?v= = hash isi berkas (8 hex)
                  └─ patch_flow_launcher()
+                 └─ check_asset_drift()     <- lapor ke guard_status.json
 ```
 
 ## 4. Dependency: aturan dinamis
@@ -60,14 +62,35 @@ Task Windows "ERPNext-Monitoring" (tiap 15 menit)
 App inti (`frappe`, `erpnext`, `hrms`) jadi sumber versi; app lain diselaraskan.
 Jangan pernah menambah kamus `REQUIRED = {"paket": "==x.y.z"}` baru.
 
+## 4b. Aset UI: satu registry, versi otomatis
+
+Arah kebenaran: **`public/` di dalam image app** adalah sumber. Volume
+`sites/private/incl_custom_assets/` hanya **cadangan** untuk pemulihan bila container
+dibuat ulang. `sites/assets/incl_custom` adalah symlink ke `public/`, jadi tidak perlu
+disalin terpisah. `monitor.ps1` menyalin `public/` backend → `public/` frontend
+(folder app **tidak** dibagi antar-container).
+
+**Menambah aset UI baru = satu tempat saja:**
+
+1. Taruh berkas di `ops/frappe-patches/` dan `incl_custom_patch/`.
+2. Tambahkan namanya ke `ASSET_REGISTRY` di `migration_fixes.py`
+   (dan ke `GLOBAL_ASSETS` bila dimuat global lewat `app_include_*`).
+3. Daftarkan di `hooks.py` dengan `?v=HASH` sebagai placeholder.
+
+Jangan pernah menghitung `?v=` manual. `ensure_asset_versions()` mengisinya dengan
+8 hex MD5 isi berkas saat `migrate` dan setiap kali `monitor.ps1` jalan; idempoten
+(tidak menulis bila hash sama). `preflight-check.ps1` akan **FAIL** bila ada aset
+yang hilang, cadangannya beda isi, atau `?v=` basi — jadi kegagalan tidak lagi diam.
+
 ## 5. Kalau agent baru ingin menambah kustomisasi
 1. Buat aset di `ops/frappe-patches/`.
 2. Salin ke `C:\erp\frappe_docker\incl_custom_patch\`.
 3. Daftarkan di:
-   - `incl_custom/hooks.py` (`app_include_js` / `app_include_css`),
-   - `SIDE_TARGETS` di `migration_fixes.py`,
-   - blok Restore-File di `monitor.ps1`.
-4. Bump query string (`?v=N`) di hooks.
+   - `hooks.py` (`app_include_js` / `app_include_css`, pakai `?v=HASH`),
+   - `ASSET_REGISTRY` (+ `GLOBAL_ASSETS`) di `migration_fixes.py`.
+   `monitor.ps1` **tidak lagi** menyimpan daftar aset sendiri — ia mengikuti
+   daftar `$assetRel`; tambahkan di sana bila aset perlu ikut ke frontend.
+4. Jangan hitung `?v=` manual — biarkan `ensure_asset_versions()` mengisi.
 5. Uji: `bench clear-cache` → Playwright → preflight → post-update verify.
 6. Commit `ops/`, tulis changelog, jalankan `offsite-backup.ps1`.
 
@@ -75,5 +98,12 @@ Jangan pernah menambah kamus `REQUIRED = {"paket": "==x.y.z"}` baru.
 - Parser dependency membaca dev-dependency → menginstal 8 paket test. Sudah diperbaiki.
 - Edit `monitor.ps1` dengan `$proxy_...` di string PowerShell → parse error. Sekarang pakai `fix-nginx-origin.sh`.
 - `sites/assets` adalah symlink per-container; aset build tidak otomatis ke frontend. Sudah ada `sync-assets.ps1`.
+- **`ensure_ui_assets` menyalin volume → app.** Aset baru yang hanya ditaruh di `sites/assets`
+  akan **ditimpa balik versi lama** pada migrate berikutnya, dan aset yang tidak ada di
+  volume tidak pernah dipulihkan (Fix #28/#29). Sekarang arahnya `public/` → volume.
+- **`?v=N` manual** dengan aset yang isinya sudah berubah → browser memakai cache lama
+  meski berkas di server baru. Sekarang `?v=` = hash isi berkas.
+- Aset berganti pemilik `root:root` → `Permission denied` saat `ensure_ui_assets`
+  berjalan sebagai `frappe`. Setelah `docker cp`, selalu `chown frappe:root`.
 - `bench setup requirements` gagal pada app `studio` yang bukan git repo. Gunakan `pip check` sebagai pengganti.
 - Docker Desktop restart membuat container `Exited(255)`; jalankan `docker compose up -d`.

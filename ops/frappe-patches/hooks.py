@@ -8,10 +8,15 @@ required_apps = ["frappe", "erpnext", "solvronix_desk"]
 
 # Desk (all authenticated pages). Loads AFTER solvronix assets (alphabetical
 # app order is not guaranteed; rules use !important so order is irrelevant).
+#
+# ATURAN CACHE-BUST: ?v= adalah hash isi berkas (8 hex), BUKAN nomor manual.
+# migration_fixes.ensure_asset_versions() menyelaraskannya otomatis saat migrate
+# dan preflight akan FAIL bila nilainya basi. Jangan pernah diedit dengan tangan
+# kecuali sedang menambah aset baru (ikutkan juga di ASSET_REGISTRY).
 app_include_css = [
-    "/assets/incl_custom/css/cl_sidebar_header.css?v=7",
-    "/assets/incl_custom/css/cl_layout.css?v=12",
-    "/assets/incl_custom/css/cl_header.css?v=8",
+    "/assets/incl_custom/css/cl_sidebar_header.css?v=75075fd7",
+    "/assets/incl_custom/css/cl_layout.css?v=ce2e60b0",
+    "/assets/incl_custom/css/cl_header.css?v=86d6fd2d",
 ]
 
 # Desk JS overrides. They use public APIs / client-side monkey-patching only --
@@ -25,13 +30,13 @@ app_include_css = [
 #   cl_reports.js    -- redam jejak konsol "Filter missing" pada report yang
 #                       punya filter wajib kosong (UI "Please set filters" tetap).
 app_include_js = [
-    "/assets/incl_custom/js/cl_sidebar_header.js?v=3",
-    "/assets/incl_custom/js/cl_smart_home.js?v=2",
-    "/assets/incl_custom/js/cl_pages.js?v=1",
-    "/assets/incl_custom/js/cl_charts.js?v=4",
-    "/assets/incl_custom/js/cl_dates.js?v=1",
-    "/assets/incl_custom/js/cl_reports.js?v=2",
-    "/assets/incl_custom/js/cl_header.js?v=4",
+    "/assets/incl_custom/js/cl_sidebar_header.js?v=43207554",
+    "/assets/incl_custom/js/cl_smart_home.js?v=85ffcd2e",
+    "/assets/incl_custom/js/cl_pages.js?v=b8f99b51",
+    "/assets/incl_custom/js/cl_charts.js?v=99fcfcbc",
+    "/assets/incl_custom/js/cl_dates.js?v=ad4ae030",
+    "/assets/incl_custom/js/cl_reports.js?v=a9b6b986",
+    "/assets/incl_custom/js/cl_header.js?v=79228460",
 ]
 
 # Scheduled jobs (topic: "Scheduled jobs").
