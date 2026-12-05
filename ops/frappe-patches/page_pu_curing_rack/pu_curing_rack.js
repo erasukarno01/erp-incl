@@ -95,6 +95,21 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       per_layer: "Jigs / Layer",
       layer_preview_lbl: "Sample Layer 1 Grid",
       reset_btn: "Reset",
+      sec_disabled: "Maintenance: Disable Layers & Jigs",
+      disabled_layers_lbl: "Disable Entire Layers (click to toggle)",
+      disabled_jigs_lbl: "Disable Individual Jigs (Damaged / Maintenance)",
+      disabled_badge: "DISABLED",
+      maint_lbl: "MAINT / OFF",
+      jig_disabled_msg: "Jig {0} ({1}) is disabled (Damaged / Maintenance).",
+      corr_section: "Admin Correction / Force Close",
+      corr_start_lbl: "Correct IN Time (YYYY-MM-DD HH:MM:SS)",
+      corr_wo_lbl: "Correct Work Order",
+      corr_qty_lbl: "Correct Qty",
+      corr_reason_lbl: "Correction / Void Reason (min 5 chars)",
+      btn_save_corr: "Save Correction",
+      btn_void_in: "Force Close / Void IN",
+      corr_ok: "Correction saved for {0}.",
+      void_ok: "Jig {0} voided / force closed.",
     },
     id: {
       page_title: "PU Curing Rack",
@@ -191,6 +206,21 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       per_layer: "Jig / Layer",
       layer_preview_lbl: "Contoh Grid Layer 1",
       reset_btn: "Reset",
+      sec_disabled: "Maintenance: Nonaktifkan Layer & Jig",
+      disabled_layers_lbl: "Nonaktifkan Seluruh Layer (klik untuk toggle)",
+      disabled_jigs_lbl: "Nonaktifkan Jig Tertentu (Rusak / Maintenance)",
+      disabled_badge: "NONAKTIF",
+      maint_lbl: "RUSAK / OFF",
+      jig_disabled_msg: "Jig {0} ({1}) sedang dinonaktifkan (Rusak / Maintenance).",
+      corr_section: "Koreksi Admin / Force Close",
+      corr_start_lbl: "Koreksi Jam Masuk (YYYY-MM-DD HH:MM:SS)",
+      corr_wo_lbl: "Koreksi Work Order",
+      corr_qty_lbl: "Koreksi Qty",
+      corr_reason_lbl: "Alasan Koreksi / Pembatalan (min 5 char)",
+      btn_save_corr: "Simpan Koreksi",
+      btn_void_in: "Force Close / Batal IN",
+      corr_ok: "Koreksi berhasil disimpan untuk {0}.",
+      void_ok: "Jig {0} dibatalkan / Force Close.",
     },
   };
 
@@ -249,7 +279,12 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   }
 
   function setActiveTab(tab) {
-    activeTab = tab === "customize" ? "customize" : "rack";
+    if (tab === "customize" && (!state || !state.is_admin)) {
+      activeTab = "rack";
+      if (state) frappe.msgprint(t("admin_only_cfg"));
+    } else {
+      activeTab = tab === "customize" ? "customize" : "rack";
+    }
     try {
       const base = window.location.pathname + window.location.search;
       window.history.replaceState(null, "", activeTab === "customize" ? `${base}#customize` : base);
@@ -309,7 +344,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
     const route = (frappe.get_route_str && frappe.get_route_str()) || window.location.pathname;
     const isRackPage = String(route).includes("pu-curing-rack");
-    $item.toggle(isRackPage);
+    const canCust = !!(state && state.is_admin);
+    $item.toggle(isRackPage && canCust);
     if (isRackPage) updateSidebarActiveState();
   }
 
@@ -562,6 +598,24 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
         color: #fde68a; border-radius: 5px; font-size: 9.5px; font-weight: 700; text-align: center; padding: 4px 2px;
       }
       .cl-cust-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+      .rack-slot.state-disabled { background: #f1f5f9; border: 1.5px dashed #94a3b8; opacity: 0.72; }
+      .rack-slot.state-disabled .rack-slot-title { color: #64748b; text-decoration: line-through; }
+      .rack-slot.state-disabled .rack-slot-timer { color: #dc2626; font-weight: 800; }
+      .rack-3d-box.disabled .rack-3d-f { background: rgba(148, 163, 184, 0.35); border-color: #64748b; color: #475569; border-style: dashed; }
+      .cl-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+      .cl-cust-chip {
+        padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer;
+        border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155; transition: all .15s;
+      }
+      .cl-cust-chip.off { background: #fee2e2; border-color: #ef4444; color: #b91c1c; text-decoration: line-through; }
+      .cl-jig-toggle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 5px; max-height: 210px; overflow-y: auto; padding: 2px; }
+      .cl-cust-jig-chip {
+        padding: 5px 4px; border-radius: 7px; font-size: 10.5px; font-weight: 700; text-align: center; cursor: pointer;
+        border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; user-select: none;
+      }
+      .cl-cust-jig-chip.off { background: #fee2e2; border-color: #ef4444; color: #b91c1c; text-decoration: line-through; }
+      .cl-cust-jig-chip.layer-off { background: #e2e8f0; border-color: #94a3b8; color: #64748b; opacity: 0.7; }
+      .cl-cust-mini-cell.off { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.65); color: #fecaca; text-decoration: line-through; }
     </style>
   `;
 
@@ -749,10 +803,13 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
           const info = (state.active_slots || {})[slotKey];
 
           let boxCls = "rack-3d-box ";
+          const isDis = ((state.disabled_layers || []).includes(layerNum) || (state.disabled_jigs || []).includes(jig));
           if (info) {
             const rem = fmtRemain(info.start_time, state.standard_hours);
             boxCls += rem.ready ? "ready" : "process";
             if (jig === state.next_out_jig) boxCls += " next-to-pick";
+          } else if (isDis) {
+            boxCls += "disabled";
           } else {
             boxCls += "empty";
             if (jig === state.next_in_jig) boxCls += " next-to-put";
@@ -765,7 +822,11 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
           if (el) {
             el.addEventListener("click", (ev) => {
               ev.stopPropagation();
-              open_manual_modal(jig, !!info);
+              if (isDis && !info) {
+                frappe.msgprint(t("jig_disabled_msg", [jig, slotKey]));
+                return;
+              }
+              open_manual_modal(jig, !!info, info || null);
             });
             r3d.boxes.push(el);
           }
@@ -860,7 +921,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     $("#cl-rack-stats").html(`
       <div class="rack-stat-card"><div class="stat-label">${t("next_in")}</div><div class="stat-value in">${state.next_in_jig}</div></div>
       <div class="rack-stat-card"><div class="stat-label">${t("next_out")}</div><div class="stat-value out">${state.next_out_jig}</div></div>
-      <div class="rack-stat-card"><div class="stat-label">${t("active_jigs")}</div><div class="stat-value">${activeEntries.length} / ${state.max_jigs}</div></div>
+      <div class="rack-stat-card"><div class="stat-label">${t("active_jigs")}</div><div class="stat-value">${activeEntries.length} / ${state.usable_jigs || state.max_jigs}</div></div>
       <div class="rack-stat-card"><div class="stat-label">${t("ready_out")} (&ge; ${state.standard_hours}h)</div><div class="stat-value out">${readyCount}</div></div>
     `);
 
@@ -869,7 +930,10 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     $("#cl-r3d-title").html(`${t("rack3d_title")} (${layers}L &times; ${perLayer} Jig)`);
 
     let layersHtml = "";
+    const disLayers = state.disabled_layers || [];
+    const disJigs = state.disabled_jigs || [];
     for (let l = 1; l <= layers; l++) {
+      const layerOff = disLayers.includes(l);
       let slotsHtml = "";
       for (let rIdx = 0; rIdx < rows.length; rIdx++) {
         for (let c = 1; c <= cols; c++) {
@@ -878,6 +942,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
           const jig = "JIG-" + String(g).padStart(2, "0");
           const slotKey = `L${l}-${rows[rIdx]}${c}`;
           const info = (state.active_slots || {})[slotKey];
+          const isDis = layerOff || disJigs.includes(jig);
 
           let cls = "rack-slot ";
           let jigText = `<span style="color:#94a3b8;font-weight:500;">${t("empty")}</span>`;
@@ -889,6 +954,10 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
             if (jig === state.next_out_jig) cls += " next-to-pick";
             jigText = `${frappe.utils.escape_html(info.work_order || info.item_code || "")} &bull; ${info.qty} pcs`;
             timerText = `<span>${rem.text}</span>`;
+          } else if (isDis) {
+            cls += "state-disabled";
+            jigText = `<span style="color:#94a3b8;font-weight:600;">${t("disabled_badge")}</span>`;
+            timerText = `<span>${t("maint_lbl")}</span>`;
           } else {
             cls += "state-empty";
             if (jig === state.next_in_jig) {
@@ -897,7 +966,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
             }
           }
           slotsHtml += `
-            <div class="${cls}" data-jig="${jig}" data-slot="${slotKey}">
+            <div class="${cls}" data-jig="${jig}" data-slot="${slotKey}" data-disabled="${isDis ? 1 : 0}">
               <div class="rack-slot-top"><span class="rack-slot-title">${jig}</span><span class="rack-slot-tag">${slotKey}</span></div>
               <div class="rack-slot-jig">${jigText}</div>
               <div class="rack-slot-timer">${timerText}</div>
@@ -907,7 +976,10 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       }
       layersHtml += `
         <div class="rack-layer-card">
-          <div class="rack-layer-hdr"><span>${t("layer")} ${l}</span><span>${rows.join(" / ")} &times; ${cols}</span></div>
+          <div class="rack-layer-hdr">
+            <span>${t("layer")} ${l}${layerOff ? ` <span class="badge badge-danger" style="font-size:9.5px;margin-left:6px;">${t("disabled_badge")}</span>` : ""}</span>
+            <span>${rows.join(" / ")} &times; ${cols}</span>
+          </div>
           <div class="rack-layer-grid" style="grid-template-columns:repeat(${cols}, 1fr);">${slotsHtml}</div>
         </div>
       `;
@@ -915,14 +987,24 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     $("#cl-rack-layers").html(layersHtml);
     $(".rack-slot").on("click", function () {
       const slot = $(this).data("slot");
-      open_manual_modal($(this).data("jig"), !!(state.active_slots || {})[slot]);
+      const jig = $(this).data("jig");
+      const info = (state.active_slots || {})[slot] || null;
+      if ($(this).data("disabled") == 1 && !info) {
+        frappe.msgprint(t("jig_disabled_msg", [jig, slot]));
+        return;
+      }
+      open_manual_modal(jig, !!info, info);
     });
 
     r3dBuild();
     if (activeTab === "customize") {
-      $("#cl-view-rack").hide();
-      $("#cl-view-customize").show();
-      renderCustomizePage();
+      if (!state || !state.is_admin) {
+        setActiveTab("rack");
+      } else {
+        $("#cl-view-rack").hide();
+        $("#cl-view-customize").show();
+        renderCustomizePage();
+      }
     } else {
       $("#cl-view-customize").hide();
       $("#cl-view-rack").show();
@@ -1010,7 +1092,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     d.show();
   }
 
-  function open_manual_modal(defaultJig, isOut) {
+  function open_manual_modal(defaultJig, isOut, slotInfo) {
     const cachedWo = getCachedWo();
     if (!isOut && !cachedWo) {
       frappe.msgprint(t("need_wo_first"));
@@ -1019,19 +1101,84 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     }
     const jigVal = defaultJig || (isOut ? state.next_out_jig : state.next_in_jig);
     const defQty = state ? (state.default_qty_per_jig || 42) : 42;
+    const isAdmin = !!(state && state.is_admin);
+    const woOptions = (state && state.open_work_orders ? state.open_work_orders : []).map((w) => w.name);
+    const fields = [
+      { fieldname: "jig_id", fieldtype: "Data", label: t("jig_code_lbl"), reqd: 1, default: jigVal },
+      { fieldname: "qty", fieldtype: "Int", label: t("qty_ccu_lbl"), default: defQty, hidden: isOut ? 1 : 0 },
+      { fieldname: "override_reason", fieldtype: "Small Text", label: t("force_reason_lbl"), hidden: isAdmin ? 0 : 1 },
+    ];
+    if (isOut && isAdmin && slotInfo) {
+      fields.push(
+        { fieldname: "corr_sec", fieldtype: "Section Break", label: t("corr_section") },
+        { fieldname: "corr_start_time", fieldtype: "Data", label: t("corr_start_lbl"), default: String(slotInfo.start_time || "").slice(0, 19) },
+        { fieldname: "corr_wo", fieldtype: "Select", label: t("corr_wo_lbl"), options: [slotInfo.work_order || "", ...woOptions.filter((w) => w !== slotInfo.work_order)], default: slotInfo.work_order || "" },
+        { fieldname: "corr_qty", fieldtype: "Int", label: t("corr_qty_lbl"), default: slotInfo.qty || defQty },
+        { fieldname: "corr_reason", fieldtype: "Small Text", label: t("corr_reason_lbl") },
+        {
+          fieldname: "corr_actions_html",
+          fieldtype: "HTML",
+          options: `
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+              <button type="button" class="btn btn-sm btn-warning" id="cl-btn-save-corr">${t("btn_save_corr")}</button>
+              <button type="button" class="btn btn-sm btn-danger" id="cl-btn-void-in">${t("btn_void_in")}</button>
+            </div>
+          `,
+        }
+      );
+    }
     const d = new frappe.ui.Dialog({
       title: isOut ? t("modal_out_title") : t("modal_scan_title"),
-      fields: [
-        { fieldname: "jig_id", fieldtype: "Data", label: t("jig_code_lbl"), reqd: 1, default: jigVal },
-        { fieldname: "qty", fieldtype: "Int", label: t("qty_ccu_lbl"), default: defQty, hidden: isOut ? 1 : 0 },
-        { fieldname: "override_reason", fieldtype: "Small Text", label: t("force_reason_lbl"), hidden: state && state.is_admin ? 0 : 1 },
-      ],
+      fields,
       primary_action_label: isOut ? t("btn_out") : t("btn_scan"),
       primary_action(vals) {
         submit_jig_scan(vals.jig_id, vals.qty, vals.override_reason, () => d.hide());
       },
     });
     d.show();
+    if (isOut && isAdmin && slotInfo) {
+      d.$wrapper.find("#cl-btn-save-corr").on("click", () => {
+        const vals = d.get_values(true);
+        frappe.call({
+          method: "incl_custom.manufacturing_controls.correct_pu_rack_entry",
+          args: {
+            jig_id: vals.jig_id,
+            start_time: vals.corr_start_time,
+            work_order: vals.corr_wo,
+            qty: vals.corr_qty,
+            reason: vals.corr_reason || "",
+          },
+          freeze: true,
+          callback(r) {
+            if (r.message && r.message.state) {
+              state = r.message.state;
+              render();
+              frappe.show_alert({ message: t("corr_ok", [vals.jig_id]), indicator: "blue" });
+              d.hide();
+            }
+          },
+        });
+      });
+      d.$wrapper.find("#cl-btn-void-in").on("click", () => {
+        const vals = d.get_values(true);
+        frappe.call({
+          method: "incl_custom.manufacturing_controls.void_pu_rack_entry",
+          args: {
+            jig_id: vals.jig_id,
+            reason: vals.corr_reason || "",
+          },
+          freeze: true,
+          callback(r) {
+            if (r.message && r.message.state) {
+              state = r.message.state;
+              render();
+              frappe.show_alert({ message: t("void_ok", [vals.jig_id]), indicator: "orange" });
+              d.hide();
+            }
+          },
+        });
+      });
+    }
   }
 
   function renderCustomizePage() {
@@ -1049,6 +1196,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     const initMax = state.max_jigs || (initL * initR * initC);
     const initH = state.standard_hours || 12;
     const initQ = state.default_qty_per_jig || 42;
+    let draftDisLayers = new Set(state.disabled_layers || []);
+    let draftDisJigs = new Set(state.disabled_jigs || []);
     const gearSvg = (frappe.utils && frappe.utils.icon) ? frappe.utils.icon("setting-gear", "md") : "";
 
     $el.html(`
@@ -1104,6 +1253,14 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
               </div>
             </div>
 
+            <div class="cl-cust-card">
+              <div class="cl-cust-sec-title">${t("sec_disabled")}</div>
+              <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:6px;">${t("disabled_layers_lbl")}</div>
+              <div class="cl-chip-row" id="cl-cfg-dis-layers"></div>
+              <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:6px;">${t("disabled_jigs_lbl")}</div>
+              <div class="cl-jig-toggle-grid" id="cl-cfg-dis-jigs"></div>
+            </div>
+
             <div class="cl-cust-actions">
               <button type="button" class="btn btn-default" id="cl-cust-reset" ${dis}>${t("reset_btn")}</button>
               <button type="button" class="btn btn-primary" id="cl-cust-save" ${dis}>${t("save_cfg")}</button>
@@ -1137,6 +1294,41 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       </div>
     `);
 
+    const renderDisSelectors = (l, r, c, maxJ) => {
+      let lHtml = "";
+      for (let li = 1; li <= l; li++) {
+        const off = draftDisLayers.has(li);
+        lHtml += `<button type="button" class="cl-cust-chip ${off ? "off" : ""}" data-layer="${li}" ${dis}>${t("layer")} ${li}</button>`;
+      }
+      $("#cl-cfg-dis-layers").html(lHtml);
+      $("#cl-cfg-dis-layers .cl-cust-chip").on("click", function () {
+        if (!isAdmin) return;
+        const li = parseInt($(this).data("layer"), 10);
+        if (draftDisLayers.has(li)) draftDisLayers.delete(li);
+        else draftDisLayers.add(li);
+        updatePreview(false);
+      });
+
+      const perL = r * c;
+      let jHtml = "";
+      for (let j = 1; j <= maxJ; j++) {
+        const jId = "JIG-" + String(j).padStart(2, "0");
+        const lyr = Math.floor((j - 1) / perL) + 1;
+        const lyrOff = draftDisLayers.has(lyr);
+        const jigOff = draftDisJigs.has(jId);
+        const cls = jigOff ? "off" : (lyrOff ? "layer-off" : "");
+        jHtml += `<div class="cl-cust-jig-chip ${cls}" data-jig="${jId}">${jId}</div>`;
+      }
+      $("#cl-cfg-dis-jigs").html(jHtml);
+      $("#cl-cfg-dis-jigs .cl-cust-jig-chip").on("click", function () {
+        if (!isAdmin) return;
+        const jId = $(this).data("jig");
+        if (draftDisJigs.has(jId)) draftDisJigs.delete(jId);
+        else draftDisJigs.add(jId);
+        updatePreview(false);
+      });
+    };
+
     const updatePreview = (recalcMax) => {
       const l = Math.max(1, parseInt($("#cl-cfg-layers").val() || 1, 10));
       const r = Math.max(1, parseInt($("#cl-cfg-rows").val() || 1, 10));
@@ -1145,10 +1337,18 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       const maxJ = Math.max(1, parseInt($("#cl-cfg-max").val() || (l * r * c), 10));
       const hrs = parseFloat($("#cl-cfg-hours").val() || 12);
       const qty = Math.max(1, parseInt($("#cl-cfg-qty").val() || 42, 10));
+      const perL = r * c;
 
-      $("#cl-pv-perlayer").text(`${r * c} (${r} × ${c})`);
-      $("#cl-pv-slots").text(`${maxJ} Jigs`);
-      $("#cl-pv-ccu").text(`${(maxJ * qty).toLocaleString()} ${t("unit")}`);
+      let usable = 0;
+      for (let j = 1; j <= maxJ; j++) {
+        const jId = "JIG-" + String(j).padStart(2, "0");
+        const lyr = Math.floor((j - 1) / perL) + 1;
+        if (!draftDisLayers.has(lyr) && !draftDisJigs.has(jId)) usable++;
+      }
+
+      $("#cl-pv-perlayer").text(`${perL} (${r} × ${c})`);
+      $("#cl-pv-slots").text(`${usable} / ${maxJ}`);
+      $("#cl-pv-ccu").text(`${(usable * qty).toLocaleString()} ${t("unit")}`);
       $("#cl-pv-hours").text(`${hrs}h`);
 
       const previewCols = Math.min(c, 8);
@@ -1157,12 +1357,16 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       for (let ri = 0; ri < previewRows; ri++) {
         const rowChar = String.fromCharCode(65 + ri);
         for (let ci = 1; ci <= previewCols; ci++) {
-          cells += `<div class="cl-cust-mini-cell">L1-${rowChar}${ci}</div>`;
+          const jNum = ri * c + ci;
+          const jId = "JIG-" + String(jNum).padStart(2, "0");
+          const isOff = draftDisLayers.has(1) || draftDisJigs.has(jId);
+          cells += `<div class="cl-cust-mini-cell ${isOff ? "off" : ""}">L1-${rowChar}${ci}</div>`;
         }
       }
       $("#cl-pv-mini-grid")
         .css("grid-template-columns", `repeat(${previewCols}, minmax(0, 1fr))`)
         .html(cells);
+      renderDisSelectors(l, r, c, maxJ);
     };
 
     updatePreview(false);
@@ -1180,6 +1384,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
         max_jigs: parseInt($("#cl-cfg-max").val() || 42, 10),
         standard_hours: parseFloat($("#cl-cfg-hours").val() || 12),
         qty_per_jig: parseInt($("#cl-cfg-qty").val() || 42, 10),
+        disabled_layers: JSON.stringify(Array.from(draftDisLayers).sort((a, b) => a - b)),
+        disabled_jigs: JSON.stringify(Array.from(draftDisJigs).sort()),
       };
       frappe.call({
         method: "incl_custom.manufacturing_controls.update_pu_rack_settings",

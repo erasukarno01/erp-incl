@@ -257,6 +257,19 @@ def _get_rack_config():
     max_jigs = _int("incl_rack_max_jigs", cap, 1, cap)
     std_hours = _flt("incl_rack_std_hours", DEFAULT_CURING_HOURS, 0.1)
     qty_per_jig = _int("incl_rack_qty_per_jig", 42, 1, 1000)
+
+    def _json_list(key):
+        raw = frappe.db.get_default(key)
+        if not raw:
+            return []
+        try:
+            v = frappe.parse_json(raw)
+            return v if isinstance(v, list) else []
+        except Exception:
+            return []
+
+    disabled_layers = sorted({int(x) for x in _json_list("incl_rack_disabled_layers") if str(x).isdigit() and 1 <= int(x) <= layers})
+    disabled_jigs = sorted({normalize_jig_id(x) for x in _json_list("incl_rack_disabled_jigs") if normalize_jig_id(x)})
     return {
         "layers": layers,
         "rows_n": rows_n,
@@ -267,7 +280,30 @@ def _get_rack_config():
         "max_jigs": max_jigs,
         "standard_hours": std_hours,
         "qty_per_jig": qty_per_jig,
+        "disabled_layers": disabled_layers,
+        "disabled_jigs": disabled_jigs,
     }
+
+
+def _is_jig_disabled(j_num, cfg):
+    if not j_num or j_num < 1 or j_num > cfg["max_jigs"]:
+        return True
+    layer = ((j_num - 1) // cfg["per_layer"]) + 1
+    if layer in cfg.get("disabled_layers", []):
+        return True
+    if f"JIG-{j_num:02d}" in cfg.get("disabled_jigs", []):
+        return True
+    return False
+
+
+def _next_enabled_tag(start_num, cfg):
+    limit = max(1, cfg["max_jigs"])
+    cur = _wrap_tag(start_num, limit)
+    for _ in range(limit):
+        if not _is_jig_disabled(cur, cfg):
+            return cur
+        cur = _wrap_tag(cur + 1, limit)
+    return _wrap_tag(start_num, limit)
 
 
 def normalize_jig_id(raw):
@@ -315,14 +351,15 @@ def _get_rack_seq(key):
         return 1
 
 
-def _advance_rack_seq(key, used_tag):
-    nxt = _wrap_tag(int(used_tag) + 1)
+def _advance_rack_seq(key, used_tag, cfg=None):
+    cfg = cfg or _get_rack_config()
+    nxt = _next_enabled_tag(int(used_tag) + 1, cfg) if key == "incl_rack_next_in" else _wrap_tag(int(used_tag) + 1, cfg["max_jigs"])
     frappe.db.set_default(key, str(nxt))
     return nxt
 
 
 @frappe.whitelist()
-def update_pu_rack_settings(layers=7, rows=2, cols=3, max_jigs=42, standard_hours=12, qty_per_jig=42):
+def update_pu_rack_settings(layers=7, rows=2, cols=3, max_jigs=42, standard_hours=12, qty_per_jig=42, disabled_layers=None, disabled_jigs=None):
     """Simpan konfigurasi grid & layer Rak PU Curing (Admin / System Manager only)."""
     if "System Manager" not in frappe.get_roles(frappe.session.user):
         frappe.throw(_("Pengaturan Rak PU hanya dapat diubah oleh Admin (System Manager)."))
@@ -348,6 +385,34 @@ def update_pu_rack_settings(layers=7, rows=2, cols=3, max_jigs=42, standard_hour
     if q_jig <= 0:
         frappe.throw(_("Qty unit per Jig harus lebih besar dari 0."))
 
+    def _parse_list(val):
+        if val is None:
+            return None
+        if isinstance(val, str):
+            try:
+                val = frappe.parse_json(val)
+            except Exception:
+                return []
+        return val if isinstance(val, list) else []
+
+    dl_in = _parse_list(disabled_layers)
+    dj_in = _parse_list(disabled_jigs)
+    if dl_in is None:
+        dl_in = _get_rack_config()["disabled_layers"]
+    if dj_in is None:
+        dj_in = _get_rack_config()["disabled_jigs"]
+    dl_clean = sorted({int(x) for x in dl_in if str(x).isdigit() and 1 <= int(x) <= n_layers})
+    dj_clean = sorted({normalize_jig_id(x) for x in dj_in if jig_number(normalize_jig_id(x), n_max)})
+
+    per_layer = n_rows * n_cols
+    usable = 0
+    for j in range(1, n_max + 1):
+        lyr = ((j - 1) // per_layer) + 1
+        if lyr not in dl_clean and f"JIG-{j:02d}" not in dj_clean:
+            usable += 1
+    if usable < 1:
+        frappe.throw(_("Minimal harus ada 1 Jig aktif yang dapat digunakan."))
+
     # Cek jika ada Jig aktif yang berada di luar batas baru
     active_jigs = frappe.db.sql("SELECT jig_id, slot_key FROM `tabINCL Curing Rack Log` WHERE status = 'CURING'", as_dict=True)
     for row in active_jigs:
@@ -364,6 +429,13 @@ def update_pu_rack_settings(layers=7, rows=2, cols=3, max_jigs=42, standard_hour
     frappe.db.set_default("incl_rack_max_jigs", str(n_max))
     frappe.db.set_default("incl_rack_std_hours", str(std_h))
     frappe.db.set_default("incl_rack_qty_per_jig", str(q_jig))
+    frappe.db.set_default("incl_rack_disabled_layers", frappe.as_json(dl_clean))
+    frappe.db.set_default("incl_rack_disabled_jigs", frappe.as_json(dj_clean))
+
+    new_cfg = _get_rack_config()
+    cur_in = _get_rack_seq("incl_rack_next_in")
+    if _is_jig_disabled(cur_in, new_cfg):
+        frappe.db.set_default("incl_rack_next_in", str(_next_enabled_tag(cur_in, new_cfg)))
     frappe.db.commit()
     return get_pu_rack_state()
 
@@ -485,16 +557,21 @@ def get_pu_rack_state():
         order_by="creation desc",
         limit=30,
     )
+    usable_jigs = sum(1 for j in range(1, cfg["max_jigs"] + 1) if not _is_jig_disabled(j, cfg))
+    next_in_num = _next_enabled_tag(_get_rack_seq("incl_rack_next_in"), cfg)
     return {
-        "next_in_jig": f"JIG-{_get_rack_seq('incl_rack_next_in'):02d}",
+        "next_in_jig": f"JIG-{next_in_num:02d}",
         "next_out_jig": f"JIG-{_get_rack_seq('incl_rack_next_out'):02d}",
         "standard_hours": cfg["standard_hours"],
         "default_qty_per_jig": cfg["qty_per_jig"],
         "max_jigs": cfg["max_jigs"],
+        "usable_jigs": usable_jigs,
         "layers": cfg["layers"],
         "rows_n": cfg["rows_n"],
         "rows": cfg["rows"],
         "cols": cfg["cols"],
+        "disabled_layers": cfg["disabled_layers"],
+        "disabled_jigs": cfg["disabled_jigs"],
         "is_admin": "System Manager" in frappe.get_roles(frappe.session.user),
         "server_now": str(now),
         "active_slots": by_slot,
@@ -581,6 +658,9 @@ def scan_pu_rack(jig_id, work_order="", qty=None, override_reason=""):
         }
 
     # IN flow: 1 Jig = 42 pcs (default), tanpa scan unit 1-per-1
+    if _is_jig_disabled(j_num, cfg):
+        frappe.throw(_("Jig {0} ({1}) sedang dinonaktifkan (Rusak / Maintenance).").format(jig_norm, slot_key))
+
     wo_no = _resolve_wo_from_input(work_order)
     if not wo_no:
         frappe.throw(_("Work Order aktif belum dipilih/scan untuk proses IN."))
@@ -588,11 +668,11 @@ def scan_pu_rack(jig_id, work_order="", qty=None, override_reason=""):
     if not wo_doc:
         frappe.throw(_("Work Order '{0}' tidak ditemukan di ERPNext.").format(wo_no))
 
-    expected_in = _get_rack_seq("incl_rack_next_in")
+    expected_in = _next_enabled_tag(_get_rack_seq("incl_rack_next_in"), cfg)
     if not is_override and j_num != expected_in:
         frappe.throw(
             _("Urutan Rak PU (IN) harus JIG-{0:02d} (Slot {1}). '{2}' belum gilirannya.").format(
-                expected_in, slot_key_from_jig(expected_in), jig_norm
+                expected_in, slot_key_from_jig(expected_in, cfg), jig_norm
             )
         )
 
@@ -606,7 +686,7 @@ def scan_pu_rack(jig_id, work_order="", qty=None, override_reason=""):
         """,
         (log_id, jig_norm, slot_key, wo_doc.name, wo_doc.production_item, qty_int, now, frappe.session.user, now),
     )
-    _advance_rack_seq("incl_rack_next_in", j_num)
+    _advance_rack_seq("incl_rack_next_in", j_num, cfg)
     frappe.db.commit()
     return {
         "ok": True,
@@ -618,6 +698,124 @@ def scan_pu_rack(jig_id, work_order="", qty=None, override_reason=""):
         "log_id": log_id,
         "state": get_pu_rack_state(),
     }
+
+
+@frappe.whitelist()
+def correct_pu_rack_entry(jig_id, start_time="", work_order="", qty=None, reason=""):
+    """Koreksi data Jig aktif (Jam Masuk, Work Order, Qty) oleh Admin dengan audit trail."""
+    if "System Manager" not in frappe.get_roles(frappe.session.user):
+        frappe.throw(_("Koreksi data Jig hanya diizinkan untuk Admin (System Manager)."))
+    _ensure_curing_rack_table()
+    cfg = _get_rack_config()
+    jig_norm = normalize_jig_id(jig_id)
+    j_num = jig_number(jig_norm, cfg["max_jigs"])
+    if not jig_norm or j_num is None:
+        frappe.throw(_("Jig Code '{0}' tidak valid.").format(jig_id))
+
+    reason_clean = str(reason or "").strip()
+    if len(reason_clean) < 5:
+        frappe.throw(_("Alasan koreksi wajib diisi minimal 5 karakter."))
+
+    active = frappe.db.sql(
+        """
+        SELECT name, jig_id, slot_key, work_order, item_code, qty, start_time
+        FROM `tabINCL Curing Rack Log`
+        WHERE jig_id = %s AND status = 'CURING'
+        LIMIT 1
+        """,
+        (jig_norm,),
+        as_dict=True,
+    )
+    if not active:
+        frappe.throw(_("Tidak ada proses curing aktif untuk {0}.").format(jig_norm))
+    rec = active[0]
+
+    new_wo = rec.work_order
+    new_item = rec.item_code
+    if str(work_order or "").strip():
+        wo_no = _resolve_wo_from_input(work_order)
+        wo_doc = frappe.db.get_value("Work Order", wo_no, ["name", "production_item"], as_dict=True)
+        if not wo_doc:
+            frappe.throw(_("Work Order '{0}' tidak ditemukan di ERPNext.").format(wo_no))
+        new_wo = wo_doc.name
+        new_item = wo_doc.production_item
+
+    new_start = rec.start_time
+    if str(start_time or "").strip():
+        try:
+            new_start = get_datetime(str(start_time).strip().replace("T", " "))
+        except Exception:
+            frappe.throw(_("Format Jam Masuk tidak valid: {0}").format(start_time))
+
+    new_qty = rec.qty
+    if qty is not None and str(qty).strip() != "":
+        new_qty = max(1, int(qty))
+
+    now = now_datetime()
+    frappe.db.sql(
+        """
+        UPDATE `tabINCL Curing Rack Log`
+        SET work_order = %s, item_code = %s, qty = %s, start_time = %s
+        WHERE name = %s
+        """,
+        (new_wo, new_item, new_qty, new_start, rec.name),
+    )
+    audit_id = f"COR-{now.strftime('%Y%m%d%H%M%S')}-{j_num:02d}"
+    frappe.db.sql(
+        """
+        INSERT INTO `tabINCL Curing Rack Log`
+        (name, jig_id, slot_key, work_order, item_code, qty, status, action, start_time, end_time, operator, force_out_reason, creation)
+        VALUES (%s, %s, %s, %s, %s, %s, 'AUDIT', 'CORRECTION', %s, %s, %s, %s, %s)
+        """,
+        (audit_id, jig_norm, rec.slot_key, new_wo, new_item, new_qty, new_start, now, frappe.session.user, reason_clean, now),
+    )
+    frappe.db.commit()
+    return {"ok": True, "jig": jig_norm, "state": get_pu_rack_state()}
+
+
+@frappe.whitelist()
+def void_pu_rack_entry(jig_id, reason=""):
+    """Batalkan / Force Close input Jig yang salah (status VOID_IN) agar slot kembali kosong."""
+    if "System Manager" not in frappe.get_roles(frappe.session.user):
+        frappe.throw(_("Batalkan / Force Close Jig hanya diizinkan untuk Admin (System Manager)."))
+    _ensure_curing_rack_table()
+    cfg = _get_rack_config()
+    jig_norm = normalize_jig_id(jig_id)
+    j_num = jig_number(jig_norm, cfg["max_jigs"])
+    if not jig_norm or j_num is None:
+        frappe.throw(_("Jig Code '{0}' tidak valid.").format(jig_id))
+
+    reason_clean = str(reason or "").strip()
+    if len(reason_clean) < 5:
+        frappe.throw(_("Alasan pembatalan / Force Close wajib diisi minimal 5 karakter."))
+
+    active = frappe.db.sql(
+        """
+        SELECT name, jig_id, slot_key, work_order, item_code, qty, start_time
+        FROM `tabINCL Curing Rack Log`
+        WHERE jig_id = %s AND status = 'CURING'
+        LIMIT 1
+        """,
+        (jig_norm,),
+        as_dict=True,
+    )
+    if not active:
+        frappe.throw(_("Tidak ada proses curing aktif untuk {0}.").format(jig_norm))
+    rec = active[0]
+
+    now = now_datetime()
+    frappe.db.sql(
+        """
+        UPDATE `tabINCL Curing Rack Log`
+        SET status = 'VOID', action = 'VOID_IN', end_time = %s, force_out_reason = %s
+        WHERE name = %s
+        """,
+        (now, reason_clean, rec.name),
+    )
+    if _next_enabled_tag(j_num + 1, cfg) == _get_rack_seq("incl_rack_next_in"):
+        frappe.db.set_default("incl_rack_next_in", str(j_num))
+    frappe.db.commit()
+    return {"ok": True, "jig": jig_norm, "state": get_pu_rack_state()}
 
 
 def _get_curing_start_time(sn):
