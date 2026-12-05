@@ -49,6 +49,42 @@ if ($unhealthy.Count -gt 0) { Bad "container unhealthy: $($unhealthy -join ',')"
 $nginx = docker exec frappe_docker-frontend-1 grep -c 'proxy_set_header Origin \$proxy_x_forwarded_proto://\$host' /etc/nginx/conf.d/frappe.conf 2>$null
 if ("$nginx" -ne '1') { Bad 'nginx Origin fix hilang' } else { Ok 'nginx Origin fix aktif' }
 
+# ── Konsistensi kode patch di SEMUA container (Fix #31) ────────────────────
+# Sebelumnya verifikasi hanya melihat backend, sehingga 5 container bisa
+# kehilangan file patch sementara hasil tetap PASS (alarm hijau palsu).
+$codeBase = '/home/frappe/frappe-bench/apps/incl_custom/incl_custom'
+$codeContainers = @(
+  'frappe_docker-backend-1','frappe_docker-scheduler-1','frappe_docker-queue-short-1',
+  'frappe_docker-queue-long-1','frappe_docker-websocket-1','frappe_docker-frontend-1'
+)
+$codeFiles = @(
+  'hooks.py','login_customizations.py','migration_fixes.py','manufacturing_controls.py',
+  'print_helpers.py','tasks.py','patches.txt','patches/v1_0/login_customizations.py',
+  'patches/v1_0/migration_fixes.py','tools/pdf_on_submit.py','monitoring/slow_query.py',
+  'incl_custom/page/pu_curing_rack/pu_curing_rack.js',
+  'incl_custom/page/pu_curing_rack/pu_curing_rack.json',
+  'public/css/cl_header.css','public/css/cl_layout.css','public/css/cl_sidebar_header.css',
+  'public/js/cl_sidebar_header.js','public/js/cl_smart_home.js','public/js/cl_pages.js',
+  'public/js/cl_charts.js','public/js/cl_dates.js','public/js/cl_reports.js',
+  'public/js/cl_header.js','public/js/html5-qrcode.min.js'
+)
+$codeDrift = @()
+foreach ($rel in $codeFiles) {
+  $hashes = @()
+  foreach ($cn in $codeContainers) {
+    $h = @(docker exec $cn md5sum "$codeBase/$rel" 2>$null)
+    if ($h.Count -eq 0) { $hashes += 'MISSING' } else { $hashes += ($h[0] -split ' ')[0] }
+  }
+  $uniq = @($hashes | Select-Object -Unique)
+  if ($uniq.Count -gt 1) {
+    $codeDrift += "$rel -> " + (($hashes | ForEach-Object { $_.Substring(0,[Math]::Min(7,$_.Length)) }) -join ',')
+  }
+}
+if ($codeDrift.Count -gt 0) {
+  foreach ($d in $codeDrift) { Bad "KODE BEDA ANTAR CONTAINER: $d" }
+  Bad "Jalankan: powershell -File C:\erp\frappe_docker\sync-app-code.ps1"
+} else { Ok "kode patch identik di $($codeContainers.Count) container ($($codeFiles.Count) berkas)" }
+
 if ($fail.Count) { Write-Output "RESULT=FAIL count=$($fail.Count)"; exit 1 }
 Write-Output 'RESULT=PASS'
 exit 0

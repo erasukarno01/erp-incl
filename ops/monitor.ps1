@@ -111,6 +111,11 @@ try {
         Where-Object { $_ -match 'login_customizations|migration_fixes|guard_issues|Error|Permission' } |
         ForEach-Object { Write-Log "  apply: $_" }
 
+    # Pastikan kode patch sama di SEMUA container (backend/scheduler/queue/ws/frontend).
+    # Letakkan SETELAH apply: hooks.py di backend sudah dihitung ulang versi ?v=-nya.
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\erp\frappe_docker\sync-app-code.ps1' 2>&1 |
+        ForEach-Object { Write-Log "  $_" }
+
     # Aset hasil bench build tidak ikut ke frontend (symlink sites/assets per-container)
     $beAsset = @(docker exec frappe_docker-backend-1 sh -c 'ls -1 /home/frappe/frappe-bench/apps/frappe/frappe/public/dist/css/login.bundle.*.css 2>/dev/null | sort | tail -1' 2>$null)
     if ($beAsset.Count -gt 0 -and $beAsset[0]) {
