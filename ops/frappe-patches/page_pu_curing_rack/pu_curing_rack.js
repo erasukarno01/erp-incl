@@ -85,6 +85,16 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       cam_point_jig: "Point camera at Jig QR (JIG-01..N)...",
       cam_unavail: "Camera unavailable:",
       cam_load_err: "Failed to load camera scanner:",
+      customize_subtitle: "Configure physical rack dimensions, FIFO capacity, and curing duration.",
+      back_to_rack: "Back to Rack",
+      sec_dimensions: "Rack Dimensions",
+      sec_curing: "Capacity & Curing Standard",
+      live_preview: "Live Rack Preview",
+      total_slots: "Total Jig Slots",
+      total_ccu_cap: "Max CCU Capacity",
+      per_layer: "Jigs / Layer",
+      layer_preview_lbl: "Sample Layer 1 Grid",
+      reset_btn: "Reset",
     },
     id: {
       page_title: "PU Curing Rack",
@@ -171,6 +181,16 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       cam_point_jig: "Arahkan kamera ke QR Jig (JIG-01..N)...",
       cam_unavail: "Kamera tidak tersedia:",
       cam_load_err: "Gagal memuat scanner kamera:",
+      customize_subtitle: "Atur dimensi fisik rak, kapasitas FIFO, dan standar durasi curing.",
+      back_to_rack: "Kembali ke Rak",
+      sec_dimensions: "Dimensi Rak",
+      sec_curing: "Kapasitas & Standar Curing",
+      live_preview: "Pratinjau Rak Langsung",
+      total_slots: "Total Slot Jig",
+      total_ccu_cap: "Kapasitas Maks CCU",
+      per_layer: "Jig / Layer",
+      layer_preview_lbl: "Contoh Grid Layer 1",
+      reset_btn: "Reset",
     },
   };
 
@@ -202,6 +222,49 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
   $(wrapper).find(".page-head").remove();
   document.title = t("page_title");
 
+  let activeTab = window.location.hash === "#customize" ? "customize" : "rack";
+
+  function getRackSidebarItem() {
+    const $items = $(".body-sidebar-top > .sidebar-items .standard-sidebar-item").not("#cl-btn-customize");
+    let $match = $items.filter((_, el) => {
+      const href = $(el).find("a.item-anchor").attr("href") || "";
+      return href.includes("pu-curing-rack");
+    });
+    if (!$match.length) {
+      $match = $items.filter((_, el) => $(el).text().trim().toLowerCase().includes("curing"));
+    }
+    return $match.first();
+  }
+
+  function updateSidebarActiveState() {
+    const $cust = $("#cl-btn-customize");
+    const $rack = getRackSidebarItem();
+    if (activeTab === "customize") {
+      $rack.removeClass("active-sidebar");
+      $cust.addClass("active-sidebar");
+    } else {
+      $cust.removeClass("active-sidebar");
+      $rack.addClass("active-sidebar");
+    }
+  }
+
+  function setActiveTab(tab) {
+    activeTab = tab === "customize" ? "customize" : "rack";
+    try {
+      const base = window.location.pathname + window.location.search;
+      window.history.replaceState(null, "", activeTab === "customize" ? `${base}#customize` : base);
+    } catch (e) {}
+    if (activeTab === "customize") {
+      $("#cl-view-rack").hide();
+      $("#cl-view-customize").show();
+      renderCustomizePage();
+    } else {
+      $("#cl-view-customize").hide();
+      $("#cl-view-rack").show();
+    }
+    updateSidebarActiveState();
+  }
+
   function ensureSidebarCustomizeBtn() {
     const $top = $(".body-sidebar-container .body-sidebar .body-sidebar-top");
     if (!$top.length) return;
@@ -214,7 +277,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       $item = $(`
         <div class="sidebar-item-container" id="cl-nav-customize-wrap" item-name="cl-customize" item-public="1">
           <div class="standard-sidebar-item" id="cl-btn-customize">
-            <a href="#" class="item-anchor" title="${t("customize_title")}">
+            <a href="#customize" class="item-anchor" title="${t("customize_title")}">
               <span class="sidebar-item-icon">${gearSvg}</span>
               <span class="sidebar-item-label">${t("customize")}</span>
             </a>
@@ -223,7 +286,7 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       `).appendTo($container);
       $item.find("a.item-anchor").on("click", (e) => {
         e.preventDefault();
-        open_settings_modal();
+        setActiveTab("customize");
       });
     } else {
       if ($item.parent()[0] !== $container[0]) {
@@ -231,8 +294,23 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       }
       $item.find(".sidebar-item-label").text(t("customize"));
     }
+
+    const $rackItem = getRackSidebarItem();
+    if ($rackItem.length && !$rackItem.data("clRackBound")) {
+      $rackItem.data("clRackBound", true);
+      $rackItem.find("a.item-anchor").on("click", (e) => {
+        const curRoute = (frappe.get_route_str && frappe.get_route_str()) || window.location.pathname;
+        if (String(curRoute).includes("pu-curing-rack")) {
+          e.preventDefault();
+          setActiveTab("rack");
+        }
+      });
+    }
+
     const route = (frappe.get_route_str && frappe.get_route_str()) || window.location.pathname;
-    $item.toggle(String(route).includes("pu-curing-rack"));
+    const isRackPage = String(route).includes("pu-curing-rack");
+    $item.toggle(isRackPage);
+    if (isRackPage) updateSidebarActiveState();
   }
 
   ensureSidebarCustomizeBtn();
@@ -425,11 +503,71 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
 
       .cl-log-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; margin-top: 14px; overflow-x: auto; }
       #cl-qr-reader { width: 100%; max-width: 420px; margin: 0 auto; border-radius: 8px; overflow: hidden; }
+
+      .cl-cust-wrap { max-width: 960px; margin: 4px auto 24px; }
+      .cl-cust-hdr {
+        display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      }
+      .cl-cust-hdr-left { display: flex; align-items: center; gap: 12px; }
+      .cl-cust-icon {
+        width: 40px; height: 40px; border-radius: 10px; background: #fef3c7; color: #b45309;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        border: 1px solid #fde68a;
+      }
+      .cl-cust-title { font-size: 16px; font-weight: 800; color: var(--text-main); margin: 0; }
+      .cl-cust-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+      .cl-cust-grid { display: grid; grid-template-columns: 1.35fr 0.95fr; gap: 16px; align-items: start; }
+      @media (max-width: 900px) { .cl-cust-grid { grid-template-columns: 1fr; } }
+      .cl-cust-card {
+        background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px;
+        padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+      }
+      .cl-cust-sec-title {
+        font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+        color: #1e293b; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
+      }
+      .cl-cust-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      @media (max-width: 640px) { .cl-cust-fields { grid-template-columns: 1fr; } }
+      .cl-cust-field label {
+        display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 5px;
+      }
+      .cl-cust-field input {
+        width: 100%; height: 38px; padding: 6px 10px; border: 1.5px solid #cbd5e1; border-radius: 9px;
+        font-size: 14px; font-weight: 700; color: #0f172a; background: #f8fafc; transition: border-color .15s, box-shadow .15s, background .15s;
+      }
+      .cl-cust-field input:focus {
+        outline: none; border-color: #d59a28; background: #fff; box-shadow: 0 0 0 3px rgba(213, 154, 40, 0.18);
+      }
+      .cl-cust-field input:disabled { opacity: 0.65; cursor: not-allowed; }
+      .cl-cust-preview {
+        background: linear-gradient(155deg, #0f172a 0%, #1e293b 100%); color: #f8fafc;
+        border-radius: 14px; padding: 16px 18px; border: 1px solid #334155;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      }
+      .cl-cust-preview-title {
+        font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+        color: #fbbf24; margin-bottom: 12px;
+      }
+      .cl-cust-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+      .cl-cust-kpi { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 9px 11px; }
+      .cl-cust-kpi-lbl { font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+      .cl-cust-kpi-val { font-size: 18px; font-weight: 800; color: #ffffff; margin-top: 2px; }
+      .cl-cust-mini-lbl { font-size: 10.5px; color: #cbd5e1; font-weight: 700; margin-bottom: 8px; }
+      .cl-cust-mini-grid { display: grid; gap: 4px; background: rgba(15,23,42,0.55); padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); }
+      .cl-cust-mini-cell {
+        background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.45);
+        color: #fde68a; border-radius: 5px; font-size: 9.5px; font-weight: 700; text-align: center; padding: 4px 2px;
+      }
+      .cl-cust-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
     </style>
   `;
 
   const $container = $(`${style}<div class="cl-keep-wrap">
-    <div id="cl-wo-banner"></div>
+    <div id="cl-view-rack">
+      <div id="cl-wo-banner"></div>
     <div class="rack-stats-grid" id="cl-rack-stats"></div>
     <div class="rack-dash-split">
       <div class="rack-dash-left" id="cl-rack-layers"></div>
@@ -470,6 +608,8 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
       </div>
       <div id="cl-rack-logs"></div>
     </div>
+    </div>
+    <div id="cl-view-customize" style="display:none;"></div>
   </div>`).appendTo(page.main);
 
   let state = null;
@@ -779,6 +919,15 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     });
 
     r3dBuild();
+    if (activeTab === "customize") {
+      $("#cl-view-rack").hide();
+      $("#cl-view-customize").show();
+      renderCustomizePage();
+    } else {
+      $("#cl-view-customize").hide();
+      $("#cl-view-rack").show();
+    }
+    updateSidebarActiveState();
 
     const logs = state.recent_logs || [];
     if (!logs.length) {
@@ -885,51 +1034,167 @@ frappe.pages["pu-curing-rack"].on_page_load = function (wrapper) {
     d.show();
   }
 
-  function open_settings_modal() {
-    if (!state) return;
-    if (!state.is_admin) {
-      frappe.msgprint(t("admin_only_cfg"));
+  function renderCustomizePage() {
+    const $el = $("#cl-view-customize");
+    if (!$el.length) return;
+    if (!state) {
+      $el.html(`<div class="cl-cust-wrap"><div class="cl-cust-card text-muted">Loading...</div></div>`);
       return;
     }
-    const d = new frappe.ui.Dialog({
-      title: t("customize_title"),
-      fields: [
-        { fieldname: "layers", fieldtype: "Int", label: t("f_layers"), reqd: 1, default: state.layers || 7 },
-        { fieldname: "rows", fieldtype: "Int", label: t("f_rows"), reqd: 1, default: state.rows_n || 2 },
-        { fieldname: "cols", fieldtype: "Int", label: t("f_cols"), reqd: 1, default: state.cols || 3 },
-        { fieldname: "max_jigs", fieldtype: "Int", label: t("f_max_jigs"), reqd: 1, default: state.max_jigs || 42 },
-        { fieldname: "standard_hours", fieldtype: "Float", label: t("f_std_hours"), reqd: 1, default: state.standard_hours || 12 },
-        { fieldname: "qty_per_jig", fieldtype: "Int", label: t("f_qty_jig"), reqd: 1, default: state.default_qty_per_jig || 42 },
-      ],
-      primary_action_label: t("save_cfg"),
-      primary_action(vals) {
-        frappe.call({
-          method: "incl_custom.manufacturing_controls.update_pu_rack_settings",
-          args: vals,
-          freeze: true,
-          callback(r) {
-            if (r.message) {
-              state = r.message;
-              render();
-              frappe.show_alert({ message: t("cfg_saved"), indicator: "green" });
-              d.hide();
-            }
-          },
-        });
-      },
-    });
-    const recalcMax = () => {
-      const l = parseInt(d.get_value("layers") || 1, 10);
-      const r = parseInt(d.get_value("rows") || 1, 10);
-      const c = parseInt(d.get_value("cols") || 1, 10);
-      if (l > 0 && r > 0 && c > 0) d.set_value("max_jigs", l * r * c);
-    };
-    ["layers", "rows", "cols"].forEach((f) => {
-      if (d.fields_dict[f] && d.fields_dict[f].$input) {
-        d.fields_dict[f].$input.on("change", recalcMax);
+    const isAdmin = !!state.is_admin;
+    const dis = isAdmin ? "" : "disabled";
+    const initL = state.layers || 7;
+    const initR = state.rows_n || 2;
+    const initC = state.cols || 3;
+    const initMax = state.max_jigs || (initL * initR * initC);
+    const initH = state.standard_hours || 12;
+    const initQ = state.default_qty_per_jig || 42;
+    const gearSvg = (frappe.utils && frappe.utils.icon) ? frappe.utils.icon("setting-gear", "md") : "";
+
+    $el.html(`
+      <div class="cl-cust-wrap">
+        <div class="cl-cust-hdr">
+          <div class="cl-cust-hdr-left">
+            <div class="cl-cust-icon">${gearSvg}</div>
+            <div>
+              <h4 class="cl-cust-title">${t("customize_title")}</h4>
+              <div class="cl-cust-sub">${t("customize_subtitle")}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-default" id="cl-cust-back">&larr; ${t("back_to_rack")}</button>
+        </div>
+
+        ${isAdmin ? "" : `<div class="alert alert-warning" style="border-radius:10px;font-weight:600;margin-bottom:14px;">${t("admin_only_cfg")}</div>`}
+
+        <div class="cl-cust-grid">
+          <div>
+            <div class="cl-cust-card">
+              <div class="cl-cust-sec-title">${t("sec_dimensions")}</div>
+              <div class="cl-cust-fields">
+                <div class="cl-cust-field">
+                  <label for="cl-cfg-layers">${t("f_layers")}</label>
+                  <input type="number" id="cl-cfg-layers" min="1" max="50" value="${initL}" ${dis} />
+                </div>
+                <div class="cl-cust-field">
+                  <label for="cl-cfg-rows">${t("f_rows")}</label>
+                  <input type="number" id="cl-cfg-rows" min="1" max="24" value="${initR}" ${dis} />
+                </div>
+                <div class="cl-cust-field">
+                  <label for="cl-cfg-cols">${t("f_cols")}</label>
+                  <input type="number" id="cl-cfg-cols" min="1" max="12" value="${initC}" ${dis} />
+                </div>
+              </div>
+            </div>
+
+            <div class="cl-cust-card">
+              <div class="cl-cust-sec-title">${t("sec_curing")}</div>
+              <div class="cl-cust-fields">
+                <div class="cl-cust-field">
+                  <label for="cl-cfg-max">${t("f_max_jigs")}</label>
+                  <input type="number" id="cl-cfg-max" min="1" max="5000" value="${initMax}" ${dis} />
+                </div>
+                <div class="cl-cust-field">
+                  <label for="cl-cfg-hours">${t("f_std_hours")}</label>
+                  <input type="number" id="cl-cfg-hours" min="0.5" step="0.5" value="${initH}" ${dis} />
+                </div>
+                <div class="cl-cust-field">
+                  <label for="cl-cfg-qty">${t("f_qty_jig")}</label>
+                  <input type="number" id="cl-cfg-qty" min="1" max="1000" value="${initQ}" ${dis} />
+                </div>
+              </div>
+            </div>
+
+            <div class="cl-cust-actions">
+              <button type="button" class="btn btn-default" id="cl-cust-reset" ${dis}>${t("reset_btn")}</button>
+              <button type="button" class="btn btn-primary" id="cl-cust-save" ${dis}>${t("save_cfg")}</button>
+            </div>
+          </div>
+
+          <div class="cl-cust-preview">
+            <div class="cl-cust-preview-title">${t("live_preview")}</div>
+            <div class="cl-cust-kpis">
+              <div class="cl-cust-kpi">
+                <div class="cl-cust-kpi-lbl">${t("per_layer")}</div>
+                <div class="cl-cust-kpi-val" id="cl-pv-perlayer">-</div>
+              </div>
+              <div class="cl-cust-kpi">
+                <div class="cl-cust-kpi-lbl">${t("total_slots")}</div>
+                <div class="cl-cust-kpi-val" id="cl-pv-slots">-</div>
+              </div>
+              <div class="cl-cust-kpi">
+                <div class="cl-cust-kpi-lbl">${t("total_ccu_cap")}</div>
+                <div class="cl-cust-kpi-val" id="cl-pv-ccu">-</div>
+              </div>
+              <div class="cl-cust-kpi">
+                <div class="cl-cust-kpi-lbl">${t("f_std_hours")}</div>
+                <div class="cl-cust-kpi-val" id="cl-pv-hours">-</div>
+              </div>
+            </div>
+            <div class="cl-cust-mini-lbl" id="cl-pv-grid-lbl">${t("layer_preview_lbl")}</div>
+            <div class="cl-cust-mini-grid" id="cl-pv-mini-grid"></div>
+          </div>
+        </div>
+      </div>
+    `);
+
+    const updatePreview = (recalcMax) => {
+      const l = Math.max(1, parseInt($("#cl-cfg-layers").val() || 1, 10));
+      const r = Math.max(1, parseInt($("#cl-cfg-rows").val() || 1, 10));
+      const c = Math.max(1, parseInt($("#cl-cfg-cols").val() || 1, 10));
+      if (recalcMax) $("#cl-cfg-max").val(l * r * c);
+      const maxJ = Math.max(1, parseInt($("#cl-cfg-max").val() || (l * r * c), 10));
+      const hrs = parseFloat($("#cl-cfg-hours").val() || 12);
+      const qty = Math.max(1, parseInt($("#cl-cfg-qty").val() || 42, 10));
+
+      $("#cl-pv-perlayer").text(`${r * c} (${r} × ${c})`);
+      $("#cl-pv-slots").text(`${maxJ} Jigs`);
+      $("#cl-pv-ccu").text(`${(maxJ * qty).toLocaleString()} ${t("unit")}`);
+      $("#cl-pv-hours").text(`${hrs}h`);
+
+      const previewCols = Math.min(c, 8);
+      const previewRows = Math.min(r, 4);
+      let cells = "";
+      for (let ri = 0; ri < previewRows; ri++) {
+        const rowChar = String.fromCharCode(65 + ri);
+        for (let ci = 1; ci <= previewCols; ci++) {
+          cells += `<div class="cl-cust-mini-cell">L1-${rowChar}${ci}</div>`;
+        }
       }
+      $("#cl-pv-mini-grid")
+        .css("grid-template-columns", `repeat(${previewCols}, minmax(0, 1fr))`)
+        .html(cells);
+    };
+
+    updatePreview(false);
+    $("#cl-cfg-layers, #cl-cfg-rows, #cl-cfg-cols").on("input change", () => updatePreview(true));
+    $("#cl-cfg-max, #cl-cfg-hours, #cl-cfg-qty").on("input change", () => updatePreview(false));
+
+    $("#cl-cust-back").on("click", () => setActiveTab("rack"));
+    $("#cl-cust-reset").on("click", () => renderCustomizePage());
+    $("#cl-cust-save").on("click", () => {
+      if (!isAdmin) return;
+      const vals = {
+        layers: parseInt($("#cl-cfg-layers").val() || 7, 10),
+        rows: parseInt($("#cl-cfg-rows").val() || 2, 10),
+        cols: parseInt($("#cl-cfg-cols").val() || 3, 10),
+        max_jigs: parseInt($("#cl-cfg-max").val() || 42, 10),
+        standard_hours: parseFloat($("#cl-cfg-hours").val() || 12),
+        qty_per_jig: parseInt($("#cl-cfg-qty").val() || 42, 10),
+      };
+      frappe.call({
+        method: "incl_custom.manufacturing_controls.update_pu_rack_settings",
+        args: vals,
+        freeze: true,
+        callback(r) {
+          if (r.message) {
+            state = r.message;
+            frappe.show_alert({ message: t("cfg_saved"), indicator: "green" });
+            setActiveTab("rack");
+            render();
+          }
+        },
+      });
     });
-    d.show();
   }
 
   function stop_camera() {
