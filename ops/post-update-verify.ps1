@@ -113,6 +113,26 @@ if ($vendorDrift.Count -gt 0) {
   Bad "Jalankan: powershell -File C:\erp\frappe_docker\sync-vendor-apps.ps1"
 } else { Ok "vendor v$expectedFrappe + pip bersih + marker lengkap di $($vendorContainers.Count) container" }
 
+# ── Scheduler production harus aktif (Fix #34) ────────────────────────────
+$commonRaw = @(docker exec frappe_docker-backend-1 cat /home/frappe/frappe-bench/sites/common_site_config.json 2>$null)
+$siteRaw = @(docker exec frappe_docker-backend-1 cat /home/frappe/frappe-bench/sites/frontend/site_config.json 2>$null)
+try {
+  $commonCfg = (($commonRaw -join "`n") | ConvertFrom-Json)
+  $siteCfg = (($siteRaw -join "`n") | ConvertFrom-Json)
+  if ([int]$commonCfg.pause_scheduler -eq 1) { Bad 'scheduler paused: pause_scheduler=1' }
+  if ([int]$commonCfg.maintenance_mode -eq 1 -or [int]$siteCfg.maintenance_mode -eq 1) { Bad 'maintenance_mode aktif' }
+} catch { Bad 'site_config.json tidak bisa diparse untuk pemeriksaan scheduler' }
+
+$doctor = @(docker exec frappe_docker-backend-1 bash -lc "cd /home/frappe/frappe-bench && bench --site frontend doctor 2>&1" 2>$null)
+$doctorText = $doctor -join "`n"
+if ($doctorText -match 'Scheduler (paused|inactive)') {
+  Bad 'bench doctor melaporkan scheduler paused/inactive'
+} elseif ($doctorText -match 'Workers online:\s*[1-9]') {
+  Ok "scheduler aktif (bench doctor: $($Matches[0]))"
+} else {
+  Bad 'bench doctor tidak melaporkan worker aktif'
+}
+
 if ($fail.Count) { Write-Output "RESULT=FAIL count=$($fail.Count)"; exit 1 }
 Write-Output 'RESULT=PASS'
 exit 0

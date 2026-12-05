@@ -1,10 +1,10 @@
 # Audit bug & todos — ERPNext live (pasca update 2026-12-05)
 
-Status: DITUNDA (menunggu eksekusi) · Service: frappe_docker / ops · Diperbarui: 2026-12-05 17:00
+Status: BERJALAN — next action selesai, sisa todos di bawah · Service: frappe_docker / ops · Diperbarui: 2026-12-05 17:30
 
 ## Sedang dikerjakan
-Audit pasca update semua app. Tidak ada perubahan yang diterapkan saat audit ini —
-hanya pengumpulan bukti + daftar todos.
+Next action audit selesai: scheduler diaktifkan dan guard verifikasi ditambahkan
+(Fix #34 terverifikasi). Todos lain belum dieksekusi.
 
 ## Status terakhir (terbukti)
 - Versi: Frappe 16.63.1, ERPNext 16.62.0, HRMS 16.60.2, Solvronix Desk 3.4.0 (tag),
@@ -18,6 +18,13 @@ hanya pengumpulan bukti + daftar todos.
 - `guard_status.json` → `issues: []`.
 - Error Log: 51/24 jam, **semua historis** (terbaru 10:48, sebelum perbaikan).
 - Tidak ada Scheduled Job Type yang `stopped=1`.
+- Scheduler Fix #34: `pause_scheduler=0`, `maintenance_mode=0` di common + frontend
+  site config; `bench doctor` → `Workers online: 2` tanpa paused/inactive;
+  container scheduler di-restart; RQ job selesai 17:22 & 17:26.
+- Guard baru di `preflight-check.ps1` & `post-update-verify.ps1`: FAIL bila
+  `pause_scheduler=1`, `maintenance_mode=1`, atau `bench doctor` melaporkan
+  paused/inactive. Negative test `pause_scheduler=1` → kedua script FAIL count=2;
+  dipulihkan ke 0 → `RESULT=PASS` & preflight PASS.
 
 ## Bug ditemukan (berurutan prioritas)
 1. **[BLOCKER] Scheduler paused/inactive.** `bench --site frontend doctor` →
@@ -46,10 +53,10 @@ hanya pengumpulan bukti + daftar todos.
    (pyproject upstream). Bukan bug lokal — perlu konfirmasi ke vendor bila versi UI penting.
 
 ## Langkah berikutnya
-- [ ] Aktifkan scheduler: `bench set-config -g pause_scheduler 0`,
+- [x] Aktifkan scheduler: `bench set-config -g pause_scheduler 0`,
       `bench set-config -g maintenance_mode 0`, restart `frappe_docker-scheduler-1`,
       verifikasi `bench --site frontend doctor` bersih + job jam berikutnya `Complete`.
-- [ ] Tambah guard di `preflight-check.ps1` / `post-update-verify.ps1`: FAIL bila
+- [x] Tambah guard di `preflight-check.ps1` / `post-update-verify.ps1`: FAIL bila
       `pause_scheduler=1`, `maintenance_mode=1`, atau `bench doctor` melaporkan paused.
 - [ ] Bersihkan Error Log historis setelah verifikasi tidak ada error baru; tambah
       rotasi log harian.

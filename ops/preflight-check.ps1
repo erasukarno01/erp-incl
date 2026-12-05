@@ -94,6 +94,28 @@ foreach ($name in $assetCache.Keys) {
 }
 if ($drift.Count -gt 0) { foreach ($d in $drift) { Fail "DRIFT ASET: $d" } } else { Log "aset UI selaras ($($assetCache.Count) berkas)" }
 
+# Scheduler harus aktif (Fix #34). Tanpa guard ini, pause_scheduler=1 pernah
+# membuat scheduler production berhenti sementara preflight tetap PASS.
+$commonRaw = @(docker exec frappe_docker-backend-1 cat /home/frappe/frappe-bench/sites/common_site_config.json 2>$null)
+$siteRaw = @(docker exec frappe_docker-backend-1 cat /home/frappe/frappe-bench/sites/frontend/site_config.json 2>$null)
+try {
+    $commonCfg = (($commonRaw -join "`n") | ConvertFrom-Json)
+    $siteCfg = (($siteRaw -join "`n") | ConvertFrom-Json)
+    if ([int]$commonCfg.pause_scheduler -eq 1) { Fail 'scheduler paused: common_site_config.pause_scheduler=1' }
+    if ([int]$commonCfg.maintenance_mode -eq 1 -or [int]$siteCfg.maintenance_mode -eq 1) { Fail 'maintenance_mode aktif (common atau frontend site_config = 1)' }
+} catch {
+    Fail 'site_config.json tidak bisa diparse untuk pemeriksaan scheduler'
+}
+$doctor = @(docker exec frappe_docker-backend-1 bash -lc "cd /home/frappe/frappe-bench && bench --site frontend doctor 2>&1" 2>$null)
+$doctorText = $doctor -join "`n"
+if ($doctorText -match 'Scheduler (paused|inactive)') {
+    Fail "bench doctor melaporkan scheduler paused/inactive"
+} elseif ($doctorText -match 'Workers online:\s*[1-9]') {
+    Log "scheduler aktif (bench doctor: $($Matches[0]))"
+} else {
+    Fail 'bench doctor tidak melaporkan worker aktif'
+}
+
 if (-not (Test-Path -LiteralPath 'G:\My Drive\ERP-Backups')) { Fail 'folder offsite Google Drive tidak tersedia' }
 
 if ($failures.Count -eq 0) {
