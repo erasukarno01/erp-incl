@@ -34,6 +34,20 @@ git checkout -- .    # di tiap app vendor, BUKAN di incl_custom
 ```
 ⚠️ Jangan `git clean -fd` sembarangan — banyak file untracked bawaan image.
 
+**Jebakan yang sudah terjadi:**
+- App ber-status **detached HEAD** (`git symbolic-ref ...` gagal) membuat `bench update`
+  berhenti. Cek `git status -sb`; arahkan ke cabang remote:
+  `git fetch upstream main:refs/remotes/upstream/main && git checkout -B main upstream/main`.
+  `print_designer` dan `solvronix_desk` sering detached.
+- Frappe ≥16.63 butuh **Node ≥24** (`package.json`). Image memakai node v20 di
+  `/usr/bin`. Pakai NVM: `export PATH=/home/frappe/.nvm/versions/node/v24.21.0/bin:$PATH`,
+  dan pasang yarn ke `/usr/local/bin` bila belum ada. Tanpa ini `yarn install` gagal
+  dengan `The engine "node" is incompatible`.
+- `bench 5.31.0` bisa gagal di `setup.requirements()` dengan
+  `AttributeError: 'App' object has no attribute 'tag'` (karena app `studio` bukan git repo).
+  **Lewati** — cek `pip check` manual, lalu lanjut `bench build` + `bench --site frontend migrate`.
+  Ini sesuai aturan `docs/RULES.md` poin 3.7.
+
 ## 3. Jalankan update
 ```powershell
 docker exec frappe_docker-backend-1 bench update --reset
