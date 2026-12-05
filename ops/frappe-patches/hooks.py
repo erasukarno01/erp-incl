@@ -26,7 +26,7 @@ app_include_css = [
 #                       punya filter wajib kosong (UI "Please set filters" tetap).
 app_include_js = [
     "/assets/incl_custom/js/cl_sidebar_header.js?v=3",
-    "/assets/incl_custom/js/cl_smart_home.js?v=1",
+    "/assets/incl_custom/js/cl_smart_home.js?v=2",
     "/assets/incl_custom/js/cl_pages.js?v=1",
     "/assets/incl_custom/js/cl_charts.js?v=4",
     "/assets/incl_custom/js/cl_dates.js?v=1",
