@@ -1220,6 +1220,30 @@ def ensure_custom_fields():
                 "insert_after": "custom_type_code",
             },
         ],
+        "Work Order": [
+            {
+                "fieldname": "custom_shift",
+                "label": "Shift",
+                "fieldtype": "Select",
+                "options": "0\n1\n2",
+                "default": "0",
+                "insert_after": "naming_series",
+            },
+        ],
     }
     create_custom_fields(custom_fields, update=True)
+    frappe.make_property_setter({
+        "doctype": "Work Order",
+        "fieldname": "naming_series",
+        "property": "options",
+        "value": "WOM.YY..MM.-.###\nMFG-WO-.YYYY.-",
+        "property_type": "Text",
+    })
+    frappe.make_property_setter({
+        "doctype": "Work Order",
+        "fieldname": "naming_series",
+        "property": "default",
+        "value": "WOM.YY..MM.-.###",
+        "property_type": "Text",
+    })
     frappe.db.commit()
