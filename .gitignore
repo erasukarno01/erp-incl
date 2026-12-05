@@ -30,3 +30,13 @@ Thumbs.db
 # Frappe specific cache
 *.pyc
 __pycache__/
+
+# Repo tersendiri (git nested + remote lokal C:\edge-app-local.git) —
+# jangan ditanam ke repo ini.
+edge-app/
+
+# Aset referensi lokal (data customer/BOM, repo ini PUBLIK — jangan ter-push)
+docs/*.xlsx
+docs/*.pdf
+docs/*.jpeg
+docs/bom/

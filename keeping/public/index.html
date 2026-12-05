@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- ANTI-FLICKER: Synchronous session detection & instant CSS rules BEFORE any resources load -->
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('wfg_token') || sessionStorage.getItem('wfg_token');
+        var u = localStorage.getItem('wfg_user') || sessionStorage.getItem('wfg_user');
+        if (t && u) {
+          document.documentElement.classList.add('has-auth-session');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* CRITICAL ANTI-FLICKER: Prevent login screen flash when authenticated */
+    html.has-auth-session #login-container { display: none !important; }
+    html.has-auth-session #app-layout { display: flex !important; }
+  </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kontrol Curing PU - CHAO LONG INDIA PVT LTD</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="favicon.svg">
+<meta name="theme-color" content="#eff6ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+<script src="/vendor/html5-qrcode.min.js"></script>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/vendor/qrcode.min.js"></script>
+<link rel="stylesheet" href="css/app.css">
+
+</head>
+<body>
+
+<!-- LOGIN OVERLAY -->
+<div id="login-container">
+  <div class="login-card">
+    <div class="login-header">
+      <svg width="60" height="60" viewBox="0 0 997 1000" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-bottom:12px">
+        <path d="M160.691 132.755C256.124 44.5812 382.134 -2.98046 512.028 0.144806C641.921 3.27024 765.498 56.8376 856.58 149.499C928.132 222.292 975.214 314.72 992.549 414H835.861C820.81 355.23 790.468 300.932 747.25 256.965C684.094 192.714 598.407 155.572 508.34 153.405C418.273 151.238 330.898 184.216 264.725 245.355C198.552 306.494 158.778 390.992 153.827 480.949C148.877 570.907 179.139 659.259 238.203 727.29C297.268 795.322 380.496 837.69 470.257 845.419C560.018 853.148 649.263 825.632 719.088 768.699C783.519 716.164 826.745 642.389 841.289 561H996.266C980.535 688.983 915.956 805.983 815.965 887.513C715.265 969.62 586.557 1009.3 457.105 998.157C327.652 987.009 207.622 925.908 122.441 827.794C37.2594 729.681 -6.38351 602.261 0.756073 472.526C7.89579 342.791 65.2574 220.929 160.691 132.755ZM544.646 812.719L580.908 807.705L583.31 825.075L527.014 832.86L514.742 744.104L534.776 741.334L544.646 812.719ZM447.114 735.543C453.035 734.439 459.019 734.43 465.066 735.516C471.113 736.602 476.72 738.693 481.886 741.788C487.052 744.884 491.423 748.789 494.997 753.506C498.656 758.238 501.24 763.644 502.749 769.724C504.258 775.804 504.379 782.371 503.112 789.426C501.845 796.481 499.446 802.596 495.916 807.771C492.386 812.946 488.082 817.114 483.006 820.278C478.014 823.456 472.557 825.597 466.637 826.701C460.717 827.806 454.733 827.815 448.686 826.729C442.639 825.643 437.032 823.552 431.865 820.457C426.783 817.377 422.413 813.471 418.754 808.74C415.18 804.023 412.637 798.624 411.128 792.544C409.703 786.48 409.624 779.92 410.891 772.865C412.158 765.809 414.515 759.686 417.961 754.496C421.491 749.322 425.753 745.145 430.745 741.967C435.822 738.804 441.278 736.663 447.114 735.543ZM396.88 717.23L379.473 810.988L361.062 800.128L365.088 780.955L336.423 764.047L321.482 776.783L303.401 766.117L376.925 705.46L396.88 717.23ZM461.83 753.532C457.799 752.808 453.628 753.1 449.319 754.407C445.108 755.644 441.332 758.087 437.989 761.735C434.746 765.314 432.558 770.253 431.427 776.552C430.311 782.767 430.643 788.159 432.423 792.727C434.219 797.211 436.868 800.808 440.369 803.518C443.955 806.242 447.806 807.974 451.921 808.713C456.036 809.452 460.249 809.168 464.558 807.862C468.867 806.555 472.644 804.111 475.888 800.533C479.231 796.885 481.46 791.954 482.576 785.739C483.708 779.439 483.334 774.039 481.454 769.54C479.59 764.957 476.857 761.346 473.256 758.705C469.671 755.981 465.862 754.256 461.83 753.532ZM625.233 709.434C631.232 708.912 637.063 709.513 642.725 711.238C648.463 712.925 653.726 715.789 658.514 719.828C663.301 723.868 667.251 729.117 670.362 735.574C673.472 742.032 675.115 748.392 675.29 754.654C675.465 760.915 674.424 766.817 672.167 772.356C669.987 777.858 666.822 782.791 662.674 787.158C658.526 791.524 653.685 795.04 648.15 797.706C642.614 800.373 636.847 801.967 630.847 802.49C624.924 802.975 619.093 802.374 613.355 800.687C607.694 798.962 602.469 796.08 597.682 792.04C592.971 787.964 589.06 782.696 585.949 776.239C582.839 769.781 581.156 763.439 580.905 757.214C580.73 750.952 581.732 745.071 583.912 739.569C586.169 734.03 589.334 729.095 593.405 724.766C597.553 720.4 602.395 716.883 607.93 714.217C613.465 711.551 619.233 709.956 625.233 709.434ZM628.162 728.198C623.66 728.093 619.564 728.93 615.874 730.707C612.184 732.485 608.977 735.167 606.252 738.752C603.568 742.224 601.941 746.418 601.372 751.333C600.844 756.134 601.968 761.417 604.745 767.183C607.486 772.872 610.917 777.044 615.038 779.7C619.122 782.28 623.377 783.64 627.802 783.782C632.304 783.886 636.438 783.031 640.205 781.216C643.972 779.401 647.218 776.701 649.943 773.116C652.667 769.53 654.294 765.337 654.822 760.535C655.391 755.62 654.305 750.318 651.565 744.629C648.787 738.863 645.317 734.709 641.156 732.167C636.959 729.548 632.627 728.225 628.162 728.198ZM349.468 753.017L368.541 764.268L375.422 730.431L349.468 753.017ZM772.209 697.991L758.1 712.48L691.142 700.695L731.398 739.899L717.288 754.387L653.098 691.875L667.207 677.387L734.349 689.351L693.908 649.968L708.019 635.48L772.209 697.991ZM310.783 646.66L285.851 669.088L309.905 695.829L334.838 673.401L348.278 688.341L281.663 748.264L268.224 733.324L296.963 707.471L272.908 680.731L244.169 706.582L230.644 691.547L297.258 631.624L310.783 646.66ZM693.99 432.25H593.001V660H407.001V432.25H306.011L500.001 166L693.99 432.25ZM747.024 569.612C754.723 565.477 763.146 564.445 772.291 566.514L762.563 586.549C758.973 586.324 755.719 587.162 752.802 589.066C749.809 590.932 747.268 594.015 745.181 598.314C743.056 602.689 742.21 607.069 742.643 611.453C742.999 615.8 744.611 619.903 747.48 623.762C750.386 627.545 754.602 630.778 760.129 633.462C765.502 636.071 770.497 637.312 775.113 637.182C779.73 637.052 783.742 635.823 787.15 633.493C790.595 631.087 793.286 627.888 795.225 623.897C798.02 618.14 798.973 613.053 798.082 608.636C797.115 604.182 794.933 600.371 791.538 597.204L780.188 620.578L764.529 612.974L784.993 570.832L828.863 592.135L820.755 608.831L811.218 605.908C813.363 609.89 814.405 614.19 814.344 618.809C814.32 623.351 812.985 628.347 810.338 633.797C806.648 641.396 801.716 647.254 795.543 651.371C789.331 655.374 782.389 657.458 774.72 657.623C767.051 657.788 759.11 655.876 750.897 651.888C742.99 648.049 736.597 643.047 731.717 636.883C726.874 630.642 724.044 623.576 723.228 615.685C722.372 607.68 724.124 599.187 728.486 590.206C733.182 580.535 739.361 573.669 747.024 569.612ZM241.334 565.693C249.196 565.799 256.331 567.984 262.739 572.248C269.148 576.513 274.351 582.939 278.348 591.527C283.029 601.584 284.329 611.051 282.247 619.926C280.243 628.765 274.941 636.08 266.342 641.87L256.998 621.794C260.584 619.184 262.757 615.866 263.519 611.841C264.317 607.893 263.635 603.598 261.475 598.956C259.602 594.933 256.961 591.786 253.551 589.514C250.218 587.206 246.242 586.046 241.623 586.031C237.082 585.98 231.948 587.286 226.223 589.95C220.653 592.543 216.368 595.573 213.369 599.039C210.484 602.547 208.813 606.337 208.355 610.408C207.974 614.445 208.738 618.513 210.647 622.614C212.807 627.255 215.539 630.596 218.841 632.636C222.257 634.717 225.963 635.298 229.959 634.379L239.303 654.455C229.954 657.018 221.292 656.202 213.316 652.008C205.34 647.814 199.011 640.688 194.33 630.631C190.405 622.198 188.836 614.175 189.622 606.562C190.486 598.913 193.313 592.044 198.103 585.955C202.929 579.944 209.403 575.048 217.527 571.267C225.65 567.486 233.586 565.628 241.334 565.693Z" fill="#FF0000"/>
+      </svg>
+      <h2>Kontrol Curing PU</h2>
+      <p>CHAO LONG INDIA PVT LTD</p>
+    </div>
+    <form id="form-login">
+      <div class="form-group">
+        <label>Nama pengguna</label>
+        <div class="input-wrapper">
+          <input type="text" id="login-username" required placeholder="Masukkan nama pengguna">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Kata sandi</label>
+        <div class="input-wrapper">
+          <input type="password" id="login-password" required placeholder="Masukkan kata sandi">
+          <i class="fa-solid fa-eye toggle-pwd" id="toggle-pwd-icon" onclick="togglePassword()"></i>
+        </div>
+      </div>
+      <div class="remember-row">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="remember-me"> Ingat saya
+        </label>
+      </div>
+      <button type="submit" class="btn-primary">MASUK</button>
+    </form>
+  </div>
+</div>
+
+<div id="ui-toast" aria-live="polite" role="status" style="display:none;position:fixed;right:18px;bottom:18px;z-index:20001;max-width:340px;background:#0b0f19;color:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;font-weight:700"></div>
+<!-- NOTIF MODAL -->
+<div id="modal-notif" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:10000;align-items:center;justify-content:center;padding:20px">
+  <div id="modal-notif-card" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:28px;width:100%;max-width:440px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.6);animation:notifPop .25s ease-out">
+    <div id="modal-notif-icon" style="font-size:52px;margin-bottom:12px"></div>
+    <div id="modal-notif-title" style="font-size:18px;font-weight:800;color:var(--text-main);margin-bottom:8px"></div>
+    <div id="modal-notif-message" style="font-size:13px;color:var(--text-muted);margin-bottom:12px;line-height:1.6"></div>
+    <div id="modal-notif-detail" style="display:none;font-family:monospace;font-size:11px;word-break:break-all;white-space:pre-line;text-align:left;background:var(--bg-dark);border:1px solid var(--border-color);border-radius:8px;padding:10px;margin-bottom:16px;color:var(--accent-cyan)"></div>
+    <div id="modal-notif-actions" style="display:none;gap:8px;margin-bottom:12px"></div>
+     <button class="btn-primary" id="modal-notif-close" onclick="closeNotifModal()" style="width:100%"><i class="fa-solid fa-barcode"></i> PINDAI LAGI</button>
+  </div>
+</div>
+
+<!-- MODAL PRODUCT -->
+<div id="modal-product" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:999;align-items:center;justify-content:center">
+  <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:24px;width:100%;max-width:500px;position:relative">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div style="font-size:16px;font-weight:700;color:var(--text-main)" id="modal-product-title"><i class="fa-solid fa-plus-circle"></i> Tambah Produk</div>
+      <i class="fa-solid fa-xmark" style="cursor:pointer;font-size:18px;color:var(--text-muted)" onclick="closeProductModal()"></i>
+    </div>
+    <form id="form-product" onsubmit="submitProduct(event)">
+      <input type="hidden" id="prod-id">
+      <div class="form-group">
+        <label>Kode Model</label>
+        <input type="text" class="form-control" id="prod-model" required placeholder="mis. D52-04">
+      </div>
+      <div class="form-group">
+        <label>Nama Bagian</label>
+        <input type="text" class="form-control" id="prod-name" required placeholder="COMMUNICATION CONTROL UNIT ASSY">
+      </div>
+      <div class="form-group">
+        <label>Nomor Bagian</label>
+        <input type="text" class="form-control" id="prod-number" required placeholder="D52-H5810-04-00-80">
+      </div>
+      <div class="form-group">
+        <label>Jumlah per Kotak (Pcs)</label>
+        <input type="number" class="form-control" id="prod-qty-box" value="50" required>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label>Stok Minimum (Pcs)</label>
+          <input type="number" class="form-control" id="prod-min-stock" value="100" required>
+        </div>
+        <div class="form-group">
+          <label>Stok Maksimum (Pcs)</label>
+          <input type="number" class="form-control" id="prod-max-stock" value="5000" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Status Produk</label>
+        <select class="form-control" id="prod-active">
+          <option value="1">Aktif</option>
+          <option value="0">Nonaktif</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Warna garis (untuk grafik)</label>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="color" id="prod-color" value="#4facfe" oninput="document.getElementById('prod-color-hex').value=this.value" style="width:52px;height:38px;padding:2px;background:var(--bg-dark);border:1px solid var(--border-color);border-radius:8px;cursor:pointer">
+          <input type="text" class="form-control" id="prod-color-hex" value="#4facfe" maxlength="7" style="font-family:monospace" oninput="document.getElementById('prod-color').value=/^#[0-9a-fA-F]{6}$/.test(this.value)?this.value:'#4facfe'">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px">
+        <button type="button" class="btn-primary" style="background:#e6f0ff;color:var(--text-main);border:1px solid var(--border-color)" onclick="closeProductModal()">Batal</button>
+        <button type="submit" class="btn-primary" id="btn-save-product">Simpan Produk</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="modal-user" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:999;align-items:center;justify-content:center">
+  <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:24px;width:100%;max-width:460px;position:relative">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div style="font-size:16px;font-weight:700;color:var(--text-main)" id="modal-user-title"><i class="fa-solid fa-user-plus"></i> Tambah Pengguna</div>
+      <i class="fa-solid fa-xmark" style="cursor:pointer;font-size:18px;color:var(--text-muted)" onclick="closeUserModal()"></i>
+    </div>
+    <form id="form-user" onsubmit="submitUser(event)">
+      <input type="hidden" id="user-id">
+      <div class="form-group">
+        <label>Nama pengguna</label>
+        <input type="text" class="form-control" id="user-username" required placeholder="mis. operator2" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Nama lengkap</label>
+        <input type="text" class="form-control" id="user-name" required placeholder="Operator Gudang 2">
+      </div>
+      <div class="form-group">
+        <label>Kata sandi</label>
+        <input type="password" class="form-control" id="user-password" required placeholder="Min. 6 karakter" autocomplete="new-password">
+        <small id="user-password-hint" style="display:none;color:var(--text-muted)">Biarkan kosong untuk tetap menggunakan kata sandi saat ini.</small>
+      </div>
+      <div class="form-group">
+        <label>Peran</label>
+        <select class="form-control" id="user-role">
+          <option value="operator">Operator — hanya Rak PU</option>
+          <option value="admin">Administrator — akses penuh + Data Master</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px">
+        <button type="button" class="btn-primary" style="background:#e6f0ff;color:var(--text-main);border:1px solid var(--border-color)" onclick="closeUserModal()">Batal</button>
+        <button type="submit" class="btn-primary" id="btn-save-user">Simpan Pengguna</button>
+      </div>
+    </form>
+  </div>
+</div>
+<!-- MODAL RACK SLOT SCAN -->
+<div id="modal-rack-scan" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9500;align-items:center;justify-content:center;padding:20px">
+  <div style="background:var(--bg-card);border:1px solid var(--accent-cyan);border-radius:16px;padding:24px;width:100%;max-width:480px;animation:notifPop .25s ease-out;box-shadow:0 20px 60px rgba(0,242,254,.2)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-size:16px;font-weight:800;color:var(--text-main)"><i class="fa-solid fa-layer-group" style="color:var(--accent-cyan)"></i> <span id="rack-modal-title">Pindai QR Jig</span></div>
+      <i class="fa-solid fa-xmark" style="cursor:pointer;font-size:18px;color:var(--text-muted)" onclick="closeRackScanModal()"></i>
+    </div>
+    <div id="rack-modal-slot-label" style="background:var(--bg-dark);padding:10px 12px;border-radius:10px;border:1px solid var(--border-color);font-size:13px;color:var(--text-muted);margin-bottom:14px;font-family:monospace;text-align:center"></div>
+    <div id="rack-modal-wo-entry" style="display:none;margin-bottom:14px">
+      <label style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px;display:block">WO (pindai 1x di awal sesi)</label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="text" class="form-control" id="rack-modal-wo-input" placeholder="Pindai / ketik QR WO" style="font-size:18px;padding:14px;text-transform:uppercase;flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();rackModalWoSubmit();}">
+        <button type="button" class="btn-primary" style="width:auto;padding:0 14px;height:50px;background:#e6f0ff;color:var(--text-main);border:1px solid var(--border-color)" onclick="openCameraScan('rack-modal-wo-input')" title="Pindai dengan kamera"><i class="fa-solid fa-camera"></i></button>
+      </div>
+      <div id="rack-modal-wo-result" style="margin-top:8px;font-size:12px"></div>
+    </div>
+    <div id="rack-wo-recent" style="display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 12px"></div>
+    <div id="rack-modal-wo-pill" style="display:none;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:var(--success);font-weight:700">
+      <div id="rack-modal-wo-pill-text"><i class="fa-solid fa-lock"></i> WO: -</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" class="tbl-page-btn" style="flex:1;min-height:32px;font-size:11px" onclick="rackWoChange()"><i class="fa-solid fa-rotate"></i> GANTI WO</button>
+        <button type="button" class="tbl-page-btn" style="flex:1;min-height:32px;font-size:11px" onclick="rackWoRelease()"><i class="fa-solid fa-xmark"></i> LEPAS</button>
+      </div>
+    </div>
+    <div id="rack-modal-product-entry" style="display:none;margin-bottom:14px">
+      <label style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px;display:block">Product No</label>
+      <select id="rack-modal-product-select" class="form-control" style="height:48px;font-size:15px;font-weight:700" onchange="rackProductSelected()">
+        <option value="">-- Pilih Product No --</option>
+      </select>
+      <div id="rack-modal-product-hint" style="font-size:11px;color:var(--text-muted);margin-top:5px">Pilih sekali — berlaku untuk scan berikutnya.</div>
+    </div>
+    <div id="rack-modal-product-pill" style="display:none;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:var(--success);font-weight:700">
+      <div id="rack-modal-product-pill-text"><i class="fa-solid fa-lock"></i> Product No: -</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" class="tbl-page-btn" style="flex:1;min-height:32px;font-size:11px" onclick="rackProductChange()"><i class="fa-solid fa-rotate"></i> GANTI PRODUCT</button>
+        <button type="button" class="tbl-page-btn" style="flex:1;min-height:32px;font-size:11px" onclick="rackProductRelease()"><i class="fa-solid fa-xmark"></i> LEPAS</button>
+      </div>
+    </div>
+    <div>
+      <label style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px;display:block">QR Jig</label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="text" class="form-control" id="rack-modal-jig-input" placeholder="Pindai QR Jig" style="font-size:20px;padding:16px;text-transform:uppercase;flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();rackModalJigSubmit();}">
+        <button type="button" class="btn-primary" style="width:auto;padding:0 14px;height:56px;background:#e6f0ff;color:var(--text-main);border:1px solid var(--border-color)" onclick="openCameraScan('rack-modal-jig-input')" title="Pindai dengan kamera"><i class="fa-solid fa-camera"></i></button>
+      </div>
+    </div>
+    <div id="rack-modal-jig-result" style="margin-top:10px;font-size:13px;min-height:20px"></div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button type="button" class="btn-cancel" style="flex:1" onclick="closeRackScanModal()"><i class="fa-solid fa-xmark"></i> BATAL</button>
+      <button type="button" id="rack-modal-save-btn" class="btn-primary" style="flex:1" onclick="rackModalJigSubmit()"><i class="fa-solid fa-check"></i> SIMPAN</button>
+    </div>
+  </div>
+</div>
+<!-- MODAL KOREKSI JIG (ADMIN) -->
+<div id="modal-rack-correction" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9600;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:22px;width:100%;max-width:520px;box-shadow:0 20px 60px rgba(0,0,0,0.35)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-size:16px;font-weight:800;color:var(--text-main)"><i class="fa-solid fa-wrench" style="color:var(--warning)"></i> Koreksi Jig</div>
+      <i class="fa-solid fa-xmark" style="cursor:pointer;font-size:18px;color:var(--text-muted);padding:8px" onclick="closeRackCorrectionModal()"></i>
+    </div>
+    <div id="rack-corr-slot" style="font-size:12px;color:var(--text-muted);margin-bottom:14px"></div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Tindakan koreksi</label>
+      <select class="form-control" id="rack-corr-action" onchange="rackCorrActionChanged()">
+        <option value="hapus">Hapus Jig dari slot</option>
+        <option value="scan_ulang">Scan ulang / ganti QR Jig</option>
+        <option value="ubah_waktu">Ubah tanggal & waktu IN</option>
+        <option value="ubah_wo">Ubah Work Order</option>
+        <option value="ubah_operator">Ubah Operator</option>
+        <option value="ubah_produk">Ubah jumlah produk</option>
+      </select>
+    </div>
+    <div id="rack-corr-warning" style="display:none;font-size:12px;color:var(--warning);background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);border-radius:8px;padding:8px 10px;margin-bottom:12px"></div>
+    <div id="rack-corr-preview" style="display:none;background:var(--bg-dark);border:1px solid var(--border-color);border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:12px"></div>
+    <div class="form-group rack-corr-field" id="rack-corr-field-jig" style="display:none;margin-bottom:12px">
+      <label>QR Jig yang benar</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" class="form-control" id="rack-corr-jig" placeholder="JIG-01" oninput="rackCorrUpdatePreview()" style="font-size:16px;text-transform:uppercase">
+        <button type="button" class="input-scan-btn" onclick="openCameraScan('rack-corr-jig')" title="Pindai QR Jig"><i class="fa-solid fa-camera"></i></button>
+      </div>
+    </div>
+    <div class="form-group rack-corr-field" id="rack-corr-field-time" style="display:none;margin-bottom:12px">
+      <label>Waktu IN baru</label>
+      <input type="datetime-local" class="form-control" id="rack-corr-time" oninput="rackCorrUpdatePreview()" style="font-size:16px">
+    </div>
+    <div class="form-group rack-corr-field" id="rack-corr-field-wo" style="display:none;margin-bottom:12px">
+      <label>Work Order baru</label>
+      <input type="text" class="form-control" id="rack-corr-wo" placeholder="WFG-2610-001-0002" oninput="rackCorrUpdatePreview()" style="font-size:16px;text-transform:uppercase">
+    </div>
+    <div class="form-group rack-corr-field" id="rack-corr-field-operator" style="display:none;margin-bottom:12px">
+      <label>Operator baru</label>
+      <input type="text" class="form-control" id="rack-corr-operator" placeholder="Nama operator" oninput="rackCorrUpdatePreview()" style="font-size:16px">
+    </div>
+    <div class="form-group rack-corr-field" id="rack-corr-field-product" style="display:none;margin-bottom:12px">
+      <label>Jumlah produk baru</label>
+      <input type="number" class="form-control" id="rack-corr-product" min="0" oninput="rackCorrUpdatePreview()" style="font-size:16px">
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Alasan koreksi <span style="color:var(--danger)">*</span></label>
+      <textarea class="form-control" id="rack-corr-reason" rows="2" placeholder="Minimal 5 karakter" style="font-size:16px;resize:vertical"></textarea>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button type="button" class="btn-cancel" style="flex:1" onclick="closeRackCorrectionModal()"><i class="fa-solid fa-xmark"></i> BATAL</button>
+      <button type="button" id="rack-corr-apply" class="btn-primary" style="flex:1" onclick="rackCorrApply()"><i class="fa-solid fa-check"></i> TERAPKAN</button>
+    </div>
+  </div>
+</div>
+<!-- MODAL CAMERA SCAN -->
+<div id="modal-camera" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:10001;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:20px;width:100%;max-width:480px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-size:15px;font-weight:800;color:var(--text-main)"><i class="fa-solid fa-camera" style="color:var(--accent-cyan)"></i> Pindai dengan Kamera</div>
+      <i class="fa-solid fa-xmark" style="cursor:pointer;font-size:18px;color:var(--text-muted)" onclick="closeCameraScan()"></i>
+    </div>
+    <div id="camera-reader" style="width:100%;border-radius:12px;overflow:hidden;background:#000;min-height:240px"></div>
+    <div id="camera-status" style="font-size:12px;color:var(--text-muted);margin-top:10px;text-align:center">Arahkan kamera belakang ke barcode / kode QR…</div>
+  </div>
+</div>
+<div id="app-layout" style="display:none">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header" id="sidebar-header-toggle">
+      <svg width="30" height="30" viewBox="0 0 997 1000" fill="none" xmlns="http://www.w3.org/2000/svg" id="logo-icon-toggle" class="sidebar-logo-icon" style="cursor:pointer">
+        <path d="M160.691 132.755C256.124 44.5812 382.134 -2.98046 512.028 0.144806C641.921 3.27024 765.498 56.8376 856.58 149.499C928.132 222.292 975.214 314.72 992.549 414H835.861C820.81 355.23 790.468 300.932 747.25 256.965C684.094 192.714 598.407 155.572 508.34 153.405C418.273 151.238 330.898 184.216 264.725 245.355C198.552 306.494 158.778 390.992 153.827 480.949C148.877 570.907 179.139 659.259 238.203 727.29C297.268 795.322 380.496 837.69 470.257 845.419C560.018 853.148 649.263 825.632 719.088 768.699C783.519 716.164 826.745 642.389 841.289 561H996.266C980.535 688.983 915.956 805.983 815.965 887.513C715.265 969.62 586.557 1009.3 457.105 998.157C327.652 987.009 207.622 925.908 122.441 827.794C37.2594 729.681 -6.38351 602.261 0.756073 472.526C7.89579 342.791 65.2574 220.929 160.691 132.755ZM544.646 812.719L580.908 807.705L583.31 825.075L527.014 832.86L514.742 744.104L534.776 741.334L544.646 812.719ZM447.114 735.543C453.035 734.439 459.019 734.43 465.066 735.516C471.113 736.602 476.72 738.693 481.886 741.788C487.052 744.884 491.423 748.789 494.997 753.506C498.656 758.238 501.24 763.644 502.749 769.724C504.258 775.804 504.379 782.371 503.112 789.426C501.845 796.481 499.446 802.596 495.916 807.771C492.386 812.946 488.082 817.114 483.006 820.278C478.014 823.456 472.557 825.597 466.637 826.701C460.717 827.806 454.733 827.815 448.686 826.729C442.639 825.643 437.032 823.552 431.865 820.457C426.783 817.377 422.413 813.471 418.754 808.74C415.18 804.023 412.637 798.624 411.128 792.544C409.703 786.48 409.624 779.92 410.891 772.865C412.158 765.809 414.515 759.686 417.961 754.496C421.491 749.322 425.753 745.145 430.745 741.967C435.822 738.804 441.278 736.663 447.114 735.543ZM396.88 717.23L379.473 810.988L361.062 800.128L365.088 780.955L336.423 764.047L321.482 776.783L303.401 766.117L376.925 705.46L396.88 717.23ZM461.83 753.532C457.799 752.808 453.628 753.1 449.319 754.407C445.108 755.644 441.332 758.087 437.989 761.735C434.746 765.314 432.558 770.253 431.427 776.552C430.311 782.767 430.643 788.159 432.423 792.727C434.219 797.211 436.868 800.808 440.369 803.518C443.955 806.242 447.806 807.974 451.921 808.713C456.036 809.452 460.249 809.168 464.558 807.862C468.867 806.555 472.644 804.111 475.888 800.533C479.231 796.885 481.46 791.954 482.576 785.739C483.708 779.439 483.334 774.039 481.454 769.54C479.59 764.957 476.857 761.346 473.256 758.705C469.671 755.981 465.862 754.256 461.83 753.532ZM625.233 709.434C631.232 708.912 637.063 709.513 642.725 711.238C648.463 712.925 653.726 715.789 658.514 719.828C663.301 723.868 667.251 729.117 670.362 735.574C673.472 742.032 675.115 748.392 675.29 754.654C675.465 760.915 674.424 766.817 672.167 772.356C669.987 777.858 666.822 782.791 662.674 787.158C658.526 791.524 653.685 795.04 648.15 797.706C642.614 800.373 636.847 801.967 630.847 802.49C624.924 802.975 619.093 802.374 613.355 800.687C607.694 798.962 602.469 796.08 597.682 792.04C592.971 787.964 589.06 782.696 585.949 776.239C582.839 769.781 581.156 763.439 580.905 757.214C580.73 750.952 581.732 745.071 583.912 739.569C586.169 734.03 589.334 729.095 593.405 724.766C597.553 720.4 602.395 716.883 607.93 714.217C613.465 711.551 619.233 709.956 625.233 709.434ZM628.162 728.198C623.66 728.093 619.564 728.93 615.874 730.707C612.184 732.485 608.977 735.167 606.252 738.752C603.568 742.224 601.941 746.418 601.372 751.333C600.844 756.134 601.968 761.417 604.745 767.183C607.486 772.872 610.917 777.044 615.038 779.7C619.122 782.28 623.377 783.64 627.802 783.782C632.304 783.886 636.438 783.031 640.205 781.216C643.972 779.401 647.218 776.701 649.943 773.116C652.667 769.53 654.294 765.337 654.822 760.535C655.391 755.62 654.305 750.318 651.565 744.629C648.787 738.863 645.317 734.709 641.156 732.167C636.959 729.548 632.627 728.225 628.162 728.198ZM349.468 753.017L368.541 764.268L375.422 730.431L349.468 753.017ZM772.209 697.991L758.1 712.48L691.142 700.695L731.398 739.899L717.288 754.387L653.098 691.875L667.207 677.387L734.349 689.351L693.908 649.968L708.019 635.48L772.209 697.991ZM310.783 646.66L285.851 669.088L309.905 695.829L334.838 673.401L348.278 688.341L281.663 748.264L268.224 733.324L296.963 707.471L272.908 680.731L244.169 706.582L230.644 691.547L297.258 631.624L310.783 646.66ZM693.99 432.25H593.001V660H407.001V432.25H306.011L500.001 166L693.99 432.25ZM747.024 569.612C754.723 565.477 763.146 564.445 772.291 566.514L762.563 586.549C758.973 586.324 755.719 587.162 752.802 589.066C749.809 590.932 747.268 594.015 745.181 598.314C743.056 602.689 742.21 607.069 742.643 611.453C742.999 615.8 744.611 619.903 747.48 623.762C750.386 627.545 754.602 630.778 760.129 633.462C765.502 636.071 770.497 637.312 775.113 637.182C779.73 637.052 783.742 635.823 787.15 633.493C790.595 631.087 793.286 627.888 795.225 623.897C798.02 618.14 798.973 613.053 798.082 608.636C797.115 604.182 794.933 600.371 791.538 597.204L780.188 620.578L764.529 612.974L784.993 570.832L828.863 592.135L820.755 608.831L811.218 605.908C813.363 609.89 814.405 614.19 814.344 618.809C814.32 623.351 812.985 628.347 810.338 633.797C806.648 641.396 801.716 647.254 795.543 651.371C789.331 655.374 782.389 657.458 774.72 657.623C767.051 657.788 759.11 655.876 750.897 651.888C742.99 648.049 736.597 643.047 731.717 636.883C726.874 630.642 724.044 623.576 723.228 615.685C722.372 607.68 724.124 599.187 728.486 590.206C733.182 580.535 739.361 573.669 747.024 569.612ZM241.334 565.693C249.196 565.799 256.331 567.984 262.739 572.248C269.148 576.513 274.351 582.939 278.348 591.527C283.029 601.584 284.329 611.051 282.247 619.926C280.243 628.765 274.941 636.08 266.342 641.87L256.998 621.794C260.584 619.184 262.757 615.866 263.519 611.841C264.317 607.893 263.635 603.598 261.475 598.956C259.602 594.933 256.961 591.786 253.551 589.514C250.218 587.206 246.242 586.046 241.623 586.031C237.082 585.98 231.948 587.286 226.223 589.95C220.653 592.543 216.368 595.573 213.369 599.039C210.484 602.547 208.813 606.337 208.355 610.408C207.974 614.445 208.738 618.513 210.647 622.614C212.807 627.255 215.539 630.596 218.841 632.636C222.257 634.717 225.963 635.298 229.959 634.379L239.303 654.455C229.954 657.018 221.292 656.202 213.316 652.008C205.34 647.814 199.011 640.688 194.33 630.631C190.405 622.198 188.836 614.175 189.622 606.562C190.486 598.913 193.313 592.044 198.103 585.955C202.929 579.944 209.403 575.048 217.527 571.267C225.65 567.486 233.586 565.628 241.334 565.693Z" fill="#FF0000"/>
+      </svg>
+      <span class="sidebar-title">KONTROL<br>CURING PU</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" data-tab="rack" onclick="switchTab('rack', this)" title="Kontrol Rak Pengeringan PU">
+        <i class="fa-solid fa-temperature-half"></i>
+        <span class="nav-text">Dashboard</span>
+      </a>
+      <div class="nav-group" id="nav-master-group">
+        <a class="nav-item" id="nav-master" onclick="toggleMasterMenu()">
+          <i class="fa-solid fa-database"></i>
+          <span class="nav-text">Data Master</span>
+          <i class="fa-solid fa-chevron-down nav-chevron" id="master-chevron"></i>
+        </a>
+        <div class="nav-submenu open" id="master-submenu">
+          <a class="nav-item nav-subitem" data-tab="products" onclick="switchTab('products', this)">
+            <i class="fa-solid fa-cube"></i>
+            <span class="nav-text">Product</span>
+          </a>
+          <a class="nav-item nav-subitem" data-tab="users" onclick="switchTab('users', this)">
+            <i class="fa-solid fa-users"></i>
+            <span class="nav-text">Pengguna</span>
+          </a>
+          <a class="nav-item nav-subitem" data-tab="rack" data-title="Rack History" onclick="switchTab('rack', this, 'logs')">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span class="nav-text">Riwayat</span>
+          </a>
+          <a class="nav-item nav-subitem" data-tab="rack" data-title="Print QR" onclick="switchTab('rack', this, 'print')">
+            <i class="fa-solid fa-qrcode"></i>
+            <span class="nav-text">Cetak QR</span>
+          </a>
+          <a class="nav-item nav-subitem" data-tab="rack" data-title="Rack Settings" onclick="switchTab('rack', this, 'settings')">
+            <i class="fa-solid fa-gear"></i>
+            <span class="nav-text">Pengaturan</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+  </aside>
+  <div id="sidebar-backdrop" onclick="closeMobileSidebar()"></div>
+
+  <!-- MAIN WRAPPER -->
+  <div class="main-wrapper">
+    <!-- STICKY HEADER -->
+    <header class="header-sticky">
+      <button class="hamburger" onclick="toggleMobileSidebar()" title="Menu"><i class="fa-solid fa-bars"></i></button>
+      <div class="breadcrumbs">
+        <a onclick="switchTab('rack')"><i class="fa-solid fa-house"></i> Beranda</a>
+        <span>/</span>
+        <span class="current" id="breadcrumb-title">Rak PU</span>
+      </div>
+      <div id="tv-bar" style="align-items:center;gap:16px">
+        <span id="tv-clock" style="font-size:22px;font-weight:800;color:#fff">--:--</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--success)"><span class="status-dot"></span> LIVE</span>
+        <button class="btn-logout" onclick="toggleFullscreen()" title="Layar penuh" style="padding:6px 10px"><i class="fa-solid fa-expand fullscreen-icon"></i></button>
+        <a href="./" style="font-size:12px;color:var(--text-muted)">Keluar TV</a>
+      </div>
+      <div class="user-profile">
+        <div class="user-avatar" id="user-avatar-text">A</div>
+        <div class="user-meta">
+          <div style="font-size:13px;font-weight:700" id="user-display-name">Administrator WFG</div>
+          <div style="font-size:10px;color:var(--text-muted)" id="user-display-role">Operator</div>
+        </div>
+        <button class="btn-logout" id="btn-theme" onclick="toggleHighContrast()" title="Kontras tinggi"><i class="fa-solid fa-circle-half-stroke"></i></button>
+        <button class="btn-logout" id="btn-fullscreen" onclick="toggleFullscreen()" title="Layar penuh"><i class="fa-solid fa-expand fullscreen-icon"></i></button>
+        <a class="btn-logout tv-hide" href="?tv=1" title="Mode papan TV" style="text-decoration:none"><i class="fa-solid fa-tv"></i></a>
+        <button class="btn-logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
+      </div>
+    </header>
+    <div id="offline-bar">OFFLINE — menampilkan data terakhir yang dimuat, tindakan mungkin gagal.</div>
+
+    <!-- CONTENT AREA -->
+    <div class="content-area">
+      <!-- PU RACK TAB (native, SIM kit) -->
+      <div id="tab-rack" class="tab-content" style="display:none">
+        <div class="rack-container">
+          <div class="rack-container-header">
+            <div class="rack-container-title">
+              <div class="rack-icon"><i class="fa-solid fa-temperature-half"></i></div>
+              <h2>RAK PU</h2>
+            </div>
+          </div>
+
+          <div id="rack-panel-dashboard" class="rack-body">
+            <!-- Dashboard split: left = stats + WO + grid, right = 3D -->
+            <div class="rack-dash-split">
+              <div class="rack-dash-left">
+            <!-- Stats Grid -->
+            <div class="rack-stats-grid">
+              <div class="rack-stat-card">
+                <div class="stat-icon empty"><i class="fa-regular fa-square"></i></div>
+                <div class="stat-value" id="rack-st-empty">0</div>
+                <div class="stat-label">Slot Kosong</div>
+              </div>
+              <div class="rack-stat-card">
+                <div class="stat-icon process"><i class="fa-solid fa-spinner"></i></div>
+                <div class="stat-value" id="rack-st-process" style="color:#ea580c">0</div>
+                <div class="stat-label">Dalam Proses</div>
+              </div>
+              <div class="rack-stat-card">
+                <div class="stat-icon ready"><i class="fa-solid fa-check-circle"></i></div>
+                <div class="stat-value" id="rack-st-ready" style="color:#059669">0</div>
+                <div class="stat-label">Siap Digunakan</div>
+              </div>
+              <div class="rack-stat-card">
+                <div class="stat-icon total"><i class="fa-solid fa-layer-group"></i></div>
+                <div class="stat-value" id="rack-st-total">0</div>
+                <div class="stat-label">Kapasitas</div>
+              </div>
+            </div>
+
+            <!-- WO Summary -->
+            <div id="rack-wo-summary" class="rack-wo-section" style="display:none">
+              <div class="rack-wo-header">
+                <div class="rack-wo-title"><i class="fa-solid fa-boxes-stacked"></i> <span id="rack-wo-summary-title">WO di Rak</span></div>
+              </div>
+              <div style="overflow-x:auto">
+                <table class="custom-table tbl-compact rack-wo-table">
+                  <thead>
+                    <tr>
+                      <th>No. WO</th><th>Model</th><th class="num">Jig</th><th class="num">Aktual (pcs)</th><th class="num">Rencana (pcs)</th><th>Progres</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rack-wo-summary-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Legend & Filter Row -->
+            <div class="rack-legend-filter">
+              <div class="rack-legend">
+                <span><i class="rack-dot empty"></i>Kosong — tanpa produk</span>
+                <span><i class="rack-dot process"></i>Dalam Proses</span>
+                <span><i class="rack-dot ready"></i>Siap ✓</span>
+                <span><i class="rack-dot overdue"></i>Terlambat</span>
+              </div>
+              <div id="rack-filter-bar" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+            </div>
+            <!-- Relocated controls: 3D buttons + legend + Next Put/Pick -->
+            <div class="rack-3d-controls" id="rack3d-controls"></div>
+            <div class="rack-3d-legend">
+              <span><div class="dot" style="background:#d1d5db"></div>Kosong</span>
+              <span><div style="width:70px;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(0,70%,45%),hsl(60,70%,45%),hsl(120,70%,45%))"></div>0%→100%</span>
+              <span style="color:#047857;font-weight:800">⬇ Ambil</span><span style="color:#0369a1;font-weight:800">⬆ Taruh</span>
+            </div>
+            <div id="rack-next-slot"></div>
+              </div>
+              <div class="rack-dash-right">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                  <h3 style="font-size:13px;font-weight:700;margin:0"><i class="fa-solid fa-cube" style="color:var(--accent-blue)"></i> Tampilan Rak 3D</h3>
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                    <select id="rack3d-layer-select" onchange="rack3dShowLayer(this.value)" style="background:var(--bg);border:1px solid var(--border-color);border-radius:6px;padding:4px 8px;font-size:11px">
+                      <option value="0">Semua Layer</option>
+                    </select>
+                    <button type="button" class="tbl-page-btn" style="min-height:36px;font-size:11px" onclick="rack3dFocusLayer()"><i class="fa-solid fa-crosshairs"></i> Fokus</button>
+                    <button type="button" class="tbl-page-btn" style="min-height:36px;font-size:11px" onclick="rack3dCycleIso()" title="Sudut pandang isometrik"><i class="fa-solid fa-cube"></i> ISO</button>
+                    <button type="button" id="rack3d-toggle" class="tbl-page-btn" style="min-height:36px;font-size:11px" onclick="rack3dToggle()"><i class="fa-solid fa-chevron-down"></i> Sembunyikan</button>
+                  </div>
+                </div>
+                <div class="rack-3d-stage" id="rack3d-stage">
+                  <div class="rack-3d-world" id="rack3d-world"></div>
+                  <div class="rack-3d-info" id="rak3d-info">Seret memutar · klik sisi/pinggir kubus untuk sudut pandang · gulir memperbesar</div>
+                  <div class="rack3d-viewcube" id="rack3d-viewcube" aria-label="Navigasi tampilan 3D">
+                    <div class="rack3d-vc-cube" id="rack3d-vc-cube">
+                      <div class="rack3d-vc-face vc-belakang" data-view="belakang" title="Belakang">Belakang</div>
+                      <div class="rack3d-vc-face vc-depan" data-view="depan" title="Depan">Depan</div>
+                      <div class="rack3d-vc-face vc-kanan" data-view="kanan" title="Kanan">Kanan</div>
+                      <div class="rack3d-vc-face vc-kiri" data-view="kiri" title="Kiri">Kiri</div>
+                      <div class="rack3d-vc-face vc-atas" data-view="atas" title="Atas">Atas</div>
+                      <div class="rack3d-vc-face vc-bawah" data-view="bawah" title="Bawah">Bawah</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rack Grid (full width) -->
+            <div id="rack-grid" style="margin-top:16px"></div>
+          </div>
+
+          <div id="rack-panel-logs" class="rack-body" style="display:none">
+            <div class="table-card" style="margin-bottom:16px">
+              <div class="table-header"><div class="table-title"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Jig</div><div style="display:flex;gap:8px;align-items:center"><button class="btn-primary" style="width:auto;padding:7px 14px;font-size:12px" onclick="rackExportCsv()" title="Unduh tampilan riwayat saat ini sebagai CSV"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button><button class="btn-primary" style="width:auto;padding:7px 14px;font-size:12px" onclick="rackHistView==='cycle'?rackCyclesLoad():rackLogsLoad(true)" title="Muat ulang data"><i class="fa-solid fa-rotate-right"></i> Muat Ulang</button></div></div>
+              <div class="tbl-toolbar">
+                <div style="display:flex;gap:6px;align-items:center">
+                  <button type="button" class="tbl-page-btn rack-view-btn active" id="rack-view-cycle" onclick="rackSetHistView('cycle')" title="Satu baris per siklus curing Jig+WO">Siklus</button>
+                  <button type="button" class="tbl-page-btn rack-view-btn" id="rack-view-log" onclick="rackSetHistView('log')" title="Log kronologis mentah">Log</button>
+                </div><div class="tbl-search">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input type="text" id="racklog-search" placeholder="Cari kode Jig..." oninput="rackLogsLoad(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();rackLogsLoad(true);}">
+                  <button type="button" class="tbl-page-btn" onclick="rackLogsLoad(true)" title="Cari">CARI</button>
+                </div>
+                <select id="racklog-layer" class="tbl-model-filter" onchange="rackLogsLoad(true)" title="Filter berdasarkan layer"><option value="">Semua Layer</option></select>
+                <select id="racklog-action" class="tbl-model-filter" onchange="rackLogsLoad(true)" title="Filter berdasarkan aksi"><option value="">Semua Aksi</option><option value="IN">Masuk</option><option value="OUT">Keluar</option><option value="BACKDATE_IN">Masuk (tanggal mundur)</option></select>
+                <select id="racklog-wo" class="tbl-model-filter" onchange="rackLogsLoad(true)" title="Filter berdasarkan WO"><option value="">Semua WO</option></select>
+              </div>
+              <div id="rack-cycle-stats" class="rack-cycle-stats" style="display:none"></div>
+              <div style="overflow-x:auto">
+                <table class="custom-table tbl-compact" id="racklog-table">
+                  <thead><tr><th>Jig</th><th>Slot</th><th>WO</th><th>Model</th><th>MASUK</th><th>Oleh (MASUK)</th><th>KELUAR</th><th>Oleh (KELUAR)</th><th>Durasi</th><th>Status</th></tr></thead>
+                  <tbody id="racklog-body"></tbody>
+                </table>
+              </div>
+              <div id="racklog-mobile" class="rack-mobile-list" style="display:none"></div>
+              <div class="tbl-footer">
+                <div id="racklog-info" style="font-size:12px;color:var(--text-muted)">—</div>
+                <span id="racklog-pager" style="display:none;gap:6px;align-items:center"></span>
+                <button class="tbl-page-btn" id="racklog-more" style="display:none" onclick="rackLogsMore()">Muat 50 lagi</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="rack-panel-print" class="rack-body" style="display:none">
+            <div class="table-card" style="margin-bottom:16px">
+              <div class="table-header"><div class="table-title"><i class="fa-solid fa-qrcode"></i> QR Jig</div></div>
+              <div id="rack-qr-jigs-hint" style="font-size:11px;color:var(--text-muted);margin-bottom:10px">Label QR untuk Jig aktif sesuai Pengaturan Rak.</div>
+              <div class="rack-noprint" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">
+                <div class="form-group" style="margin-bottom:0"><label>Dari nomor</label><input type="number" class="form-control" id="rack-jig-from" value="1" min="1" style="max-width:130px" oninput="rackJigRangeEdit()"></div>
+                <div class="form-group" style="margin-bottom:0"><label>Sampai nomor</label><input type="number" class="form-control" id="rack-jig-to" value="42" min="1" style="max-width:130px" oninput="rackJigRangeEdit()"></div>
+                <button type="button" class="btn-primary" style="width:auto;padding:0 24px" onclick="rackGenJigQr()">Buat QR</button>
+                <button type="button" class="btn-primary" style="width:auto;padding:0 24px;background:#e6f0ff;color:var(--text-main);border:1px solid var(--border-color)" onclick="rackPrintQr('rack-qr-jigs','QR Jig')"><i class="fa-solid fa-print"></i> Cetak QR Jig</button>
+              </div>
+              <div class="rack-qr-grid" id="rack-qr-jigs"></div>
+            </div>
+          </div>
+
+          <div id="rack-panel-settings" class="rack-body" style="display:none">
+            <div class="table-card" style="margin-bottom:16px;max-width:640px">
+              <div class="table-header"><div class="table-title"><i class="fa-solid fa-gear"></i> Pengaturan</div></div>
+              <div class="form-grid">
+                <div class="form-group"><label>Baris per layer</label><input type="number" class="form-control" id="rack-set-rows" min="1" max="24" step="1" oninput="rackCapPreview()"></div>
+                <div class="form-group"><label>Kolom per layer</label><input type="number" class="form-control" id="rack-set-cols" min="1" max="12" step="1" oninput="rackCapPreview()"></div>
+                <div class="form-group"><label>Waktu tahan standar (jam)</label><input type="number" class="form-control" id="rack-set-hours" min="1" step="0.5"></div>
+                <div class="form-group"><label>Produk per Jig</label><input type="number" class="form-control" id="rack-set-perjig" min="1" step="1"></div>
+              <div class="form-group"><label>Jumlah layer</label><input type="number" class="form-control" id="rack-set-layers" min="1" max="50" step="1" oninput="rackCapPreview()"></div>
+              <div class="form-group"><label>Jig maksimum (slot aktif)</label><input type="number" class="form-control" id="rack-set-max" min="1" max="500" step="1" oninput="rackCapPreview()"></div>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:10px">Urutan JIG wajib naik: JIG-01 → JIG-02 → … → JIG-42 → JIG-01. Mode bebas dan kode Jig non-numeric tidak digunakan.</div>
+            <div id="rack-cap-preview" style="font-size:12px;color:var(--text-muted);margin-top:10px"></div>
+            <button type="button" class="btn-primary" style="margin-top:12px" onclick="rackSaveSettings()">Simpan Pengaturan</button>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:10px">Perubahan berlaku untuk perhitungan status berikutnya. Mengubah jumlah baris/kolom atau layer memetakan ulang nomor slot; Jig aktif harus dikosongkan terlebih dahulu.</div>
+          </div>
+          <div class="table-card" style="margin-bottom:16px;max-width:640px">
+          </div>
+        </div>
+      </div>
+    </div>
+
+      <!-- PRODUCTS TAB -->
+      <div id="tab-products" class="tab-content" style="display:none">
+        <div class="table-card">
+          <div class="table-header" style="display:flex;align-items:center;justify-content:space-between">
+            <div class="table-title"><i class="fa-solid fa-cube"></i> Data Master Produk</div>
+            <button class="btn-primary" style="width:auto;padding:8px 16px" onclick="openProductModal()"><i class="fa-solid fa-plus"></i> Tambah Produk</button>
+          </div>
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Product No</th>
+                <th>Product Name</th>
+                <th style="text-align:center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="master-products-table-body">
+              <tr><td colspan="3" style="text-align:center">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-users" class="tab-content" style="display:none">
+        <div class="table-card">
+          <div class="table-header" style="display:flex;align-items:center;justify-content:space-between">
+            <div class="table-title"><i class="fa-solid fa-users"></i> Manajemen Pengguna</div>
+            <button class="btn-primary" style="width:auto;padding:8px 16px" onclick="openUserModal()"><i class="fa-solid fa-plus"></i> Tambah Pengguna</button>
+          </div>
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama pengguna</th>
+                <th>Nama</th>
+                <th>Peran</th>
+                <th>Dibuat</th>
+                <th style="text-align:center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="master-users-table-body">
+              <tr><td colspan="6" style="text-align:center">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- WORK ORDERS TAB (master: WO registry + reason) -->
+      <div id="tab-wo" class="tab-content" style="display:none;width:100% !important;max-width:100% !important">
+        <!-- 1. COMPACT EXECUTIVE KPI SUMMARY METRICS (6 Cards with Actual OK & NG) -->
+        <div class="stats-grid" style="margin-bottom:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+          <div class="card-stat" id="wo-kpi-card-total" data-wo-card="" onclick="resetWoFilters()" style="padding:8px 12px" title="Tampilkan semua Work Order">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="icon-box" style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(59,130,246,0.15);color:#0284c7;flex-shrink:0"><i class="fa-solid fa-clipboard-list"></i></div>
+              <div>
+                <div class="stat-value" id="wo-kpi-total" style="font-size:20px;font-weight:900;line-height:1.1;color:#000000">0</div>
+                <div class="stat-label" style="font-size:10.5px;font-weight:700;color:#1e293b;margin-top:1px">Total Work Order</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-stat" id="wo-kpi-card-open" data-wo-card="" onclick="woQuickFilterStatus('OPEN')" style="padding:8px 12px" title="Filter hanya Work Order aktif">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="icon-box" style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(16,185,129,0.15);color:#059669;flex-shrink:0"><i class="fa-solid fa-circle-play"></i></div>
+              <div>
+                <div class="stat-value" id="wo-kpi-open" style="font-size:20px;font-weight:900;line-height:1.1;color:#047857">0</div>
+                <div class="stat-label" style="font-size:10.5px;font-weight:700;color:#1e293b;margin-top:1px">Aktif</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-stat" id="wo-kpi-card-closed" data-wo-card="" onclick="woQuickFilterStatus('CLOSED')" style="padding:8px 12px" title="Filter order yang ditutup / selesai">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="icon-box" style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(148,163,184,0.2);color:#475569;flex-shrink:0"><i class="fa-solid fa-circle-check"></i></div>
+              <div>
+                <div class="stat-value" id="wo-kpi-closed" style="font-size:20px;font-weight:900;line-height:1.1;color:#0f172a">0</div>
+                <div class="stat-label" style="font-size:10.5px;font-weight:700;color:#1e293b;margin-top:1px">Ditutup</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-stat" style="padding:8px 12px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="icon-box" style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(245,158,11,0.15);color:#d97706;flex-shrink:0"><i class="fa-solid fa-boxes-stacked"></i></div>
+              <div>
+                <div class="stat-value" id="wo-kpi-plan" style="font-size:20px;font-weight:900;line-height:1.1;color:#b45309">0</div>
+                <div class="stat-label" style="font-size:10.5px;font-weight:700;color:#1e293b;margin-top:1px">Total Rencana</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-stat" style="padding:8px 12px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="icon-box" style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(16,185,129,0.15);color:#059669;flex-shrink:0"><i class="fa-solid fa-check-double"></i></div>
+              <div>
+                <div class="stat-value" id="wo-kpi-actual-ok" style="font-size:20px;font-weight:900;line-height:1.1;color:#059669">0</div>
+                <div class="stat-label" style="font-size:10.5px;font-weight:700;color:#1e293b;margin-top:1px">Aktual OK (Pcs)</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-stat" style="padding:8px 12px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="icon-box" style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(239,68,68,0.15);color:#dc2626;flex-shrink:0"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div>
+                <div class="stat-value" id="wo-kpi-ng" style="font-size:20px;font-weight:900;line-height:1.1;color:#dc2626">0</div>
+                <div class="stat-label" style="font-size:10.5px;font-weight:700;color:#1e293b;margin-top:1px">Total NG (Pcs)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EXECUTIVE ANALYTICS CHARTS: Plan vs Actual & Production Pass Yield (%) -->
+        <div id="wo-charts-panel" style="margin-bottom:10px">
+          <!-- Charts Control Toolbar: Title, Period Badge, & Month Selector -->
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#ffffff;border:1.5px solid #bfdbfe;border-radius:10px;padding:6px 14px;margin-bottom:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:12.5px;font-weight:800;color:#0f172a"><i class="fa-solid fa-chart-line" style="color:#0284c7"></i> Analitik Grafik Produksi</span>
+              <span id="wo-chart-month-summary" style="font-size:10.5px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:12px;border:1px solid #bae6fd">Semua Bulan</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <label for="wo-chart-month-filter" style="font-size:11px;font-weight:700;color:#0f172a;margin:0"><i class="fa-regular fa-calendar-days" style="color:#0284c7"></i> Periode Bulan (Kode WO):</label>
+              <select id="wo-chart-month-filter" style="color:#000000;font-weight:700;background:#ffffff;border:1.5px solid #93c5fd;height:28px;padding:2px 8px;font-size:11.5px;border-radius:6px;cursor:pointer" onchange="onWoChartMonthChange()" title="Pilih periode bulan untuk memfilter grafik">
+                <option value="ALL">Semua Bulan</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px">
+          <!-- Chart 1: Plan vs Actual Production -->
+          <div class="table-card" style="padding:10px 14px;margin-bottom:0">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+              <div style="font-size:12.5px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:6px">
+                <i class="fa-solid fa-chart-column" style="color:#0284c7"></i> Rencana vs Aktual Produksi (Pcs per Model)
+              </div>
+              <span style="font-size:10px;color:#475569;font-weight:700">Perbandingan Model</span>
+            </div>
+            <div style="height:190px;position:relative">
+              <canvas id="wo-chart-plan-actual"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 2: Production Pass Yield (%) -->
+          <div class="table-card" style="padding:10px 14px;margin-bottom:0">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+              <div style="font-size:12.5px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:6px">
+                <i class="fa-solid fa-chart-pie" style="color:#059669"></i> Tingkat Kelulusan Produksi (%)
+              </div>
+              <div id="wo-yield-badge" style="font-size:10.5px;font-weight:800;color:#065f46;background:rgba(16,185,129,0.15);padding:2px 8px;border-radius:12px;border:1px solid #059669">
+                Tingkat Kelulusan: 100%
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:140px 1fr;align-items:center;gap:10px;height:190px">
+              <div style="height:170px;position:relative;display:flex;align-items:center;justify-content:center">
+                <canvas id="wo-chart-yield"></canvas>
+                <div style="position:absolute;text-align:center;pointer-events:none">
+                  <div id="wo-yield-center-pct" style="font-size:18px;font-weight:900;color:#065f46;line-height:1">100%</div>
+                  <div style="font-size:9px;font-weight:700;color:#475569;margin-top:2px">LULUS</div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;justify-content:center">
+                <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:10.5px;font-weight:700;color:#166534"><i class="fa-solid fa-circle-check" style="color:#10b981"></i> Aktual OK:</span>
+                  <span id="wo-yield-stat-ok" style="font-size:12px;font-weight:900;color:#15803d">0 pcs</span>
+                </div>
+                <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:10.5px;font-weight:700;color:#991b1b"><i class="fa-solid fa-circle-xmark" style="color:#ef4444"></i> Jumlah NG:</span>
+                  <span id="wo-yield-stat-ng" style="font-size:12px;font-weight:900;color:#b91c1c">0 pcs</span>
+                </div>
+                <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:4px 8px;display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:10px;font-weight:700;color:#1e40af"><i class="fa-solid fa-percent" style="color:#3b82f6"></i> Tingkat Cacat:</span>
+                  <span id="wo-yield-stat-defect" style="font-size:11px;font-weight:900;color:#1d4ed8">0.0%</span>
+                </div>
+                <!-- Mini Defect Breakdown -->
+                <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:6px;padding:4px 6px;display:grid;grid-template-columns:repeat(2, 1fr);gap:3px;font-size:9.5px;color:#9f1239">
+                  <div>Fungsi: <b id="wo-chart-ff">0</b></div>
+                  <div>Arus: <b id="wo-chart-oc">0</b></div>
+                  <div>PU: <b id="wo-chart-pu">0</b></div>
+                  <div>Lain: <b id="wo-chart-ot">0</b></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. COMPACT FULFILL-WIDTH WORK ORDER TABLE CARD -->
+        <div class="table-card" style="width:100% !important;max-width:100% !important;padding:12px 14px !important">
+          <div class="table-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <div class="table-title" style="font-size:15px;font-weight:800"><i class="fa-solid fa-clipboard-list" style="color:#0284c7"></i> Registrasi Work Order</div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <button class="btn-primary" id="btn-toggle-wo-charts" style="width:auto;padding:6px 10px;font-size:11.5px;background:#ffffff;color:#0f172a;border:1.5px solid #bfdbfe;font-weight:700;height:30px" onclick="toggleWoCharts()" title="Tampilkan/Sembunyikan Grafik Produksi"><i class="fa-solid fa-chart-pie"></i> Sembunyikan Grafik</button>
+              <button class="btn-primary" style="width:auto;padding:6px 12px;font-size:11.5px;background:#ffffff;color:#0f172a;border:1.5px solid #bfdbfe;font-weight:700;height:30px" onclick="loadWoOrders()" title="Muat ulang dari database"><i class="fa-solid fa-rotate-right"></i> Muat Ulang</button>
+              <button class="btn-primary" style="width:auto;padding:6px 12px;font-size:11.5px;background:rgba(16,185,129,0.15);color:#065f46;border:1px solid rgba(6,95,70,0.35);height:36px;font-weight:700" onclick="exportWoCsv()" title="Ekspor tampilan terfilter saat ini ke CSV"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button>
+            </div>
+          </div>
+
+          <!-- Multi-Filter Toolbar (Compact) -->
+          <div class="tbl-toolbar" style="margin-top:2px;margin-bottom:8px;gap:8px">
+            <div class="tbl-search" style="position:relative;background:#ffffff;border:1.5px solid #bfdbfe;padding:4px 10px;height:32px">
+              <i class="fa-solid fa-magnifying-glass" style="font-size:12px"></i>
+              <input type="text" id="wo-search-input" placeholder="Cari No. WO, Model, Pelanggan, Alasan, Pembuat..." style="color:#000000;font-weight:700;font-size:11.5px" oninput="onWoSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();onWoSearch(this.value);}">
+              <button type="button" id="btn-clear-wosearch" onclick="clearWoSearch()" title="Hapus pencarian" style="display:none;background:none;border:none;color:var(--text-muted);cursor:pointer;padding:1px 4px"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <select id="wo-status-filter" class="tbl-model-filter" style="color:#000000;font-weight:700;background:#ffffff;border:1.5px solid #bfdbfe;height:32px;padding:4px 8px;font-size:11.5px" onchange="onWoFilterChange()" title="Filter berdasarkan Status">
+                <option value="">Semua Status</option>
+                <option value="OPEN">Hanya aktif</option>
+                <option value="CLOSED">Hanya ditutup</option>
+              </select>
+              <select id="wo-model-filter" class="tbl-model-filter" style="color:#000000;font-weight:700;background:#ffffff;border:1.5px solid #bfdbfe;height:32px;padding:4px 8px;font-size:11.5px" onchange="onWoFilterChange()" title="Filter berdasarkan Model">
+                <option value="">Semua Model</option>
+              </select>
+              <select id="wo-month-filter" class="tbl-model-filter" style="color:#000000;font-weight:700;background:#ffffff;border:1.5px solid #bfdbfe;height:32px;padding:4px 8px;font-size:11.5px" onchange="onWoFilterChange()" title="Filter berdasarkan Kode Bulan (mis. 2610, 2609)">
+                <option value="">Semua Bulan</option>
+              </select>
+              <select id="wo-customer-filter" class="tbl-model-filter" style="color:#000000;font-weight:700;background:#ffffff;border:1.5px solid #bfdbfe;height:32px;padding:4px 8px;font-size:11.5px" onchange="onWoFilterChange()" title="Filter berdasarkan Pelanggan">
+                <option value="">Semua Pelanggan</option>
+              </select>
+              <div class="tbl-rows" style="font-size:11px">
+                <label>Tampilkan</label>
+                <select id="wo-perpage" style="color:#000000;font-weight:700;background:#ffffff;border:1.5px solid #bfdbfe;height:32px;padding:4px 6px;font-size:11.5px" onchange="onWoPerPage(this.value)">
+                  <option value="10" selected>10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="99999">Semua</option>
+                </select>
+                <label>baris</label>
+              </div>
+              <button type="button" class="tbl-page-btn" onclick="resetWoFilters()" title="Atur ulang semua filter" style="padding:4px 10px;font-size:11.5px;color:#000000;font-weight:700;background:#ffffff;border:1.5px solid #bfdbfe;height:32px"><i class="fa-solid fa-filter-circle-xmark"></i> Atur Ulang</button>
+            </div>
+          </div>
+
+          <!-- Responsive Accessible Table Wrapper Fulfill Width -->
+          <div tabindex="0" role="region" aria-label="Tabel Data Work Order" class="table-wrapper" style="overflow-x:auto;width:100% !important;max-width:100% !important;max-height:calc(100vh - 270px);position:relative">
+            <table class="custom-table tbl-compact" id="wo-table" style="width:100% !important;min-width:100%;border-collapse:separate;border-spacing:0">
+              <colgroup>
+                <col style="width:34px">
+                <col style="width:13%">
+                <col style="width:15%">
+                <col style="width:9%">
+                <col style="width:7%">
+                <col style="width:7%">
+                <col style="width:6%">
+                <col style="width:7%">
+                <col style="width:16%">
+                <col style="width:9%">
+                <col style="width:11%">
+              </colgroup>
+              <thead style="position:sticky;inset-block-start:0;z-index:3;background:#c7dffd">
+                <tr>
+                  <th style="width:34px;text-align:center">#</th>
+                  <th class="sortable" onclick="sortWoBy('no')">Nomor WO <span class="sort-ind" data-k="no"></span></th>
+                  <th class="sortable" onclick="sortWoBy('customer')">Pelanggan <span class="sort-ind" data-k="customer"></span></th>
+                  <th class="sortable" onclick="sortWoBy('model')">Model <span class="sort-ind" data-k="model"></span></th>
+                  <th class="sortable" onclick="sortWoBy('qty_plan')" style="text-align:right" title="Jumlah Produksi yang Direncanakan">Rencana <span class="sort-ind" data-k="qty_plan"></span></th>
+                  <th class="sortable" onclick="sortWoBy('qty_actual_ok')" style="text-align:right;color:#065f46 !important" title="Jumlah Selesai OK Aktual">Aktual OK <span class="sort-ind" data-k="qty_actual_ok"></span></th>
+                  <th class="sortable" onclick="sortWoBy('qty_ng')" style="text-align:right;color:#b91c1c !important" title="Jumlah NG yang Ditolak">Jumlah NG <span class="sort-ind" data-k="qty_ng"></span></th>
+                  <th class="sortable" onclick="sortWoBy('status')" style="text-align:center">Status <span class="sort-ind" data-k="status"></span></th>
+                  <th class="sortable" onclick="sortWoBy('reason')">Alasan / Tujuan <span class="sort-ind" data-k="reason"></span></th>
+                  <th class="sortable" onclick="sortWoBy('created_at')">Tanggal Dibuat <span class="sort-ind" data-k="created_at"></span></th>
+                  <th style="text-align:center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="master-wo-table-body">
+                <tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:24px">Memuat Work Order...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Footer -->
+          <div class="tbl-footer" style="margin-top:8px">
+            <div id="wo-page-info" style="font-size:11.5px;color:#000000;font-weight:700;display:flex;align-items:center;gap:6px">
+              <span>—</span>
+            </div>
+            <div id="wo-pagination" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"></div>
+          </div>
+        </div>
+      </div>
+<!-- MODAL PRINT WORK ORDER SHEET (Compact, Zero-Scroll) -->
+<div id="modal-wo-print" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:999;align-items:center;justify-content:center;padding:12px">
+  <div style="background:#ffffff;border:1.5px solid #93c5fd;border-radius:14px;padding:16px 20px;width:100%;max-width:680px;position:relative;box-shadow:0 20px 40px rgba(0,0,0,0.25)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1.5px solid #e2e8f0">
+      <div style="font-size:15px;font-weight:800;color:#0f172a" id="modal-wo-print-title"><i class="fa-solid fa-file-pdf" style="color:#ef4444"></i> Lembar Work Order (A4 Potret - 3 Label)</div>
+      <i class="fa-solid fa-xmark" style="cursor:pointer;font-size:18px;color:#475569;padding:2px 6px" onclick="closeWoPrintModal()" title="Tutup"></i>
+    </div>
+    
+    <form id="form-wo-print" onsubmit="submitWoPrint(event)">
+      <!-- Row 1: WO No, Line, Shift, Plan (4 cols) -->
+      <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px;font-weight:700;margin-bottom:2px;display:block">No. Work Order</label>
+          <input type="text" class="form-control" id="wo-print-no" readonly style="height:30px;font-size:11.5px;padding:3px 8px;font-family:monospace;font-weight:700;background:#f8fafc">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px;font-weight:700;margin-bottom:2px;display:block">Lini</label>
+          <input type="text" class="form-control" id="wo-print-line" value="CCU" required oninput="updateWoPrintQrPreview()" style="height:30px;font-size:11.5px;padding:3px 8px;font-weight:700">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px;font-weight:700;margin-bottom:2px;display:block">Shift</label>
+          <input type="text" class="form-control" id="wo-print-shift" value="0" required oninput="updateWoPrintQrPreview()" style="height:30px;font-size:11.5px;padding:3px 8px;font-weight:700">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px;font-weight:700;margin-bottom:2px;display:block">Rencana (Jumlah)</label>
+          <input type="number" class="form-control" id="wo-print-plan" min="0" required oninput="updateWoPrintQrPreview()" style="height:30px;font-size:11.5px;padding:3px 8px;font-weight:800">
+        </div>
+      </div>
+
+      <!-- Row 2: Part Number, Start Date, Part Name (3 cols) -->
+      <div style="display:grid;grid-template-columns:1.5fr 1fr 1.5fr;gap:8px;margin-bottom:8px">
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px;font-weight:700;margin-bottom:2px;display:block">Nomor Bagian</label>
+          <input type="text" class="form-control" id="wo-print-partno" required oninput="updateWoPrintQrPreview()" style="height:30px;font-size:11.5px;padding:3px 8px;font-weight:700">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px;font-weight:700;margin-bottom:2px;display:block">Tanggal Mulai</label>
+          <input type="date" class="form-control" id="wo-print-date" required style="height:30px;font-size:11.5px;padding:3px 6px">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px;font-weight:700;margin-bottom:2px;display:block">Nama Bagian</label>
+          <input type="text" class="form-control" id="wo-print-partname" required style="height:30px;font-size:11.5px;padding:3px 8px">
+        </div>
+      </div>
+
+      <!-- Row 3: Kode Dokumen & QR Preview (side-by-side) -->
+      <div style="display:grid;grid-template-columns:160px 1fr;gap:8px;margin-bottom:10px;align-items:center">
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px;font-weight:700;margin-bottom:2px;display:block">Kode Dokumen</label>
+          <input type="text" class="form-control" id="wo-print-doc" value="F-SYSTEM-25-01" required style="height:30px;font-size:11.5px;padding:3px 8px">
+        </div>
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:5px 10px;display:flex;align-items:center;gap:8px;height:30px;margin-top:16px;overflow:hidden">
+          <i class="fa-solid fa-qrcode" style="font-size:14px;color:#0284c7;flex-shrink:0"></i>
+          <span style="font-size:10.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">QR: <b id="wo-print-qr-preview" style="font-family:monospace;color:#000000;font-size:11px"></b></span>
+        </div>
+      </div>
+
+      <!-- Footer Buttons -->
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid #e2e8f0">
+        <button type="button" class="btn-primary" style="width:auto;height:30px;padding:2px 14px;background:#e2e8f0;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:11.5px" onclick="closeWoPrintModal()">Batal</button>
+        <button type="button" class="btn-primary" style="width:auto;height:30px;padding:2px 14px;background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;font-weight:700;font-size:11.5px" onclick="openWoPrintSheetDirect()"><i class="fa-solid fa-print"></i> Buka Cetak Browser</button>
+        <button type="submit" class="btn-primary" style="width:auto;height:30px;padding:2px 16px;background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);color:#fff;font-weight:700;font-size:11.5px"><i class="fa-solid fa-file-pdf"></i> Unduh Lembar PDF</button>
+      </div>
+    </form>
+  </div>
+</div>
+<!-- App JS (was one inline <script>; split per feature, order kept) -->
+<script src="js/00-core.js"></script>
+<script src="js/03-modals.js"></script>
+<script src="js/04-roles.js"></script>
+<script src="js/06-rack.js"></script>
+<script src="js/07-rack3d.js"></script>
+<script src="js/08-shell.js"></script>
+<script src="js/09-camera-nav.js"></script>
+<script src="js/13-master.js"></script>
+</body>
+</html>

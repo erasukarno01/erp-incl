@@ -88,8 +88,9 @@ Semua harus: preflight `PASS`, verify `RESULT=PASS`, HTTPS `200`.
 - Cek overlap toolbar/sidebar di 6 viewport.
 - Hapus akun uji setelah selesai.
 
-Script contoh ada di folder `pw/` (di session working directory), misalnya
-`audit_overlap2.js`, `console_after_patch.js`, `verify_header_actions.js`.
+Script smoke ada di `tests/e2e/` (Playwright): halaman login publik selalu
+diuji; login terautentikasi + `/desk/pu-curing-rack` hanya bila
+`E2E_USERNAME`/`E2E_PASSWORD` tersedia. Lihat `tests/e2e/README.md`.
 
 ## 8. Dokumentasi
 - Tambah entri di `CHANGELOG_FIXES.md` (nomor tertinggi + 1).

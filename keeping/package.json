@@ -1,0 +1,27 @@
+{
+  "name": "pu-curing-control",
+  "version": "1.0.0",
+  "description": "PU drying rack control for curing in/out, history, and QR labels",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "start": "node server.js"
+  },
+  "keywords": ["pu-curing", "rack", "warehouse", "sqlite"],
+  "author": "CHAO LONG INDIA PVT LTD",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "pdfkit": "^0.20.2"
+  }
+}

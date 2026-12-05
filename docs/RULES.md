@@ -78,4 +78,4 @@ Jangan menebak. Kumpulkan bukti dulu:
 - `docker ps --filter name=frappe_docker`
 - `docker logs <container> --tail 50`
 - `post-update-verify.ps1`
-- Playwright console/overlap script di `pw/`.
+- Playwright smoke test di `tests/e2e/` (login publik + PU Curing Rack bila kredensial uji tersedia).

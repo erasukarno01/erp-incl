@@ -1,0 +1,13 @@
+{
+  "name": "incl-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Smoke E2E untuk ERPNext live (login + PU Curing Rack)",
+  "scripts": {
+    "test": "playwright test",
+    "install:browsers": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

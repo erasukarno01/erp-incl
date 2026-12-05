@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Live SQLite + backups + journals (data, not code)
+*.db
+*.db-shm
+*.db-wal
+
+# Local secrets / env
+.env
+
+# Runtime uploads (shipment evidence photos)
+public/evidence/
+
+# Tunnel logs (change every run)
+tunnel.log
+tunnel-fg.log
+tunnel-out.txt
+tunnel-err.txt
+
+# Autostart launchers (machine-specific absolute paths, not app code)
+run-*-silent.vbs
+install-wfg-services.bat
+
+# NSSM service logs
+logs/
+
+# Automatic DB backups (live data)
+/backups/
+
+# Scratch files & debug captures
+*.png
+*.jpg
+Recording *.json
+tmp-*.js
+/artifacts/
+.claude/

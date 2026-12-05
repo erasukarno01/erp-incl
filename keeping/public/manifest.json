@@ -1,0 +1,15 @@
+{
+  "name": "PU Curing Control",
+  "short_name": "PU Curing",
+  "description": "PU drying rack control for curing in/out, history, and QR labels",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "lang": "en",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
